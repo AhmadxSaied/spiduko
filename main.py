@@ -2,12 +2,13 @@ import copy
 import unittest
 from typing import List
 
-from engine import (
+from checks import (
     check as engine_check,
     __check_col as engine_check_col,
     __check_row as engine_check_row,
     __check_square as engine_check_square,
 )
+from engine import Engine
 from model import SudokoBoard
 
 SOLVED_BOARD: List[List[int]] = [
@@ -98,12 +99,15 @@ class TestEngineChecks(unittest.TestCase):
 
 class TestSudokoBoard(unittest.TestCase):
     def test_variables_and_domains(self):
-        sb = SudokoBoard(copy.deepcopy(SOLVED_BOARD))
+        puzzle = copy.deepcopy(SOLVABLE_PUZZLE)
+        sb = SudokoBoard(puzzle)
         self.assertEqual(len(sb.variables), 81)
         self.assertEqual(len(sb.domains), 81)
-        self.assertTrue(
-            all(sb.domains[cell] == list(range(1, 10)) for cell in sb.variables)
-        )
+        for r, c in sb.variables:
+            if puzzle[r][c] != 0:
+                self.assertEqual(sb.domains[(r, c)], [puzzle[r][c]])
+            else:
+                self.assertEqual(sb.domains[(r, c)], list(range(1, 10)))
 
     def test_neighbours_structure(self):
         sb = SudokoBoard(copy.deepcopy(SOLVED_BOARD))
@@ -115,9 +119,15 @@ class TestSudokoBoard(unittest.TestCase):
 
     def test_default_constructor_generates_valid_board(self):
         sb = SudokoBoard()
+        self.assertEqual(len(sb.board), 9)
+        self.assertTrue(all(len(row) == 9 for row in sb.board))
         self.assertTrue(
-            is_valid_solved_board(sb.board),
-            "SudokoBoard() should initialize a valid 9x9 board without crashing",
+            all(0 <= val <= 9 for row in sb.board for val in row),
+            "Generated puzzle values must be in 0..9",
+        )
+        self.assertTrue(
+            sb.is_solvable(sb.board),
+            "SudokoBoard() should generate a solvable 9x9 puzzle",
         )
 
     def test_generate_board_fills_empty_board(self):
@@ -179,6 +189,54 @@ class TestSudokoBoard(unittest.TestCase):
             puzzle,
             original,
             "is_solvable should not mutate the caller's board in-place",
+        )
+
+
+class TestEngineSolver(unittest.TestCase):
+    def test_ac3_reduces_domains_for_puzzle(self):
+        sb = SudokoBoard(copy.deepcopy(SOLVABLE_PUZZLE))
+        eng = Engine()
+        self.assertTrue(eng.ac3(sb))
+        # (0, 2) is in row 0 (5, 3, 7), col 2 (8), box 0 (5, 3, 6, 9, 8)
+        self.assertNotIn(5, sb.domains[(0, 2)])
+        self.assertNotIn(8, sb.domains[(0, 2)])
+        self.assertTrue(all(len(sb.domains[cell]) >= 1 for cell in sb.variables))
+
+    def test_solve_solves_known_puzzle(self):
+        sb = SudokoBoard(copy.deepcopy(SOLVABLE_PUZZLE))
+        eng = Engine()
+        self.assertTrue(eng.solve(sb))
+        self.assertTrue(is_valid_solved_board(sb.board))
+
+    def test_solve_solves_generated_board(self):
+        sb = SudokoBoard()
+        eng = Engine()
+        self.assertTrue(eng.solve(sb))
+        self.assertTrue(is_valid_solved_board(sb.board))
+
+    def test_snapshots_are_recorded_and_independent(self):
+        sb = SudokoBoard(copy.deepcopy(SOLVABLE_PUZZLE))
+        eng = Engine()
+        self.assertTrue(eng.solve(sb))
+        self.assertGreaterEqual(len(eng.snapshots), 1)
+        for snap in eng.snapshots:
+            self.assertIn("domains", snap)
+            self.assertIn("board", snap)
+            self.assertIn("step", snap)
+        # Initial snapshot board should still reflect the unsolved puzzle, not the solved board
+        self.assertEqual(eng.snapshots[0]["board"], SOLVABLE_PUZZLE)
+        self.assertNotEqual(eng.snapshots[0]["board"], sb.board)
+
+    def test_solve_resets_snapshots_between_runs(self):
+        eng = Engine()
+        sb1 = SudokoBoard(copy.deepcopy(SOLVABLE_PUZZLE))
+        self.assertTrue(eng.solve(sb1))
+
+        sb2 = SudokoBoard(copy.deepcopy(SOLVED_BOARD))
+        self.assertTrue(eng.solve(sb2))
+        self.assertEqual(len(eng.snapshots), 1)
+        self.assertEqual(
+            eng.snapshots[0]["step"], "Inital state after ac3 domain reduction"
         )
 
 
