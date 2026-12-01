@@ -21,6 +21,15 @@ class Engine:
         if not self.ac3(sudoko_board):
             return False
         self.__take_snapshot("Inital state after ac3 domain reduction", sudoko_board)
+        for cell in sudoko_board.variables:
+            row = cell[0]
+            col = cell[1]
+            if sudoko_board.board[row][col] == 0 and len(sudoko_board.domains[cell]) == 1:
+                sudoko_board.board[row][col] = sudoko_board.domains[cell][0]
+                self.__take_snapshot("AC3 reduced cell x = " + str(row)
+                                         + ", y = " + str(col) 
+                                         + " with the value: " + str(sudoko_board.domains[cell][0]), 
+                                         sudoko_board )
         return self.__solve(start_row, start_col, sudoko_board)
 
     def __solve(self, row: int, col: int, sudoko_board: SudokoBoard) -> bool:
