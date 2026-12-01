@@ -41,7 +41,7 @@ class Engine:
                 if check(row, col, board):
                     sudoko_board.domains[(row, col)] = [v]
                     self.__take_snapshot("Assignment", sudoko_board)
-                    if not self.ac3(sudoko_board):
+                    if not self.ac3(sudoko_board, (row, col)):
                         self.__take_snapshot("Assignment Failed", sudoko_board)
                         sudoko_board.domains = domains
                         continue
@@ -74,39 +74,20 @@ class Engine:
                     return True
         return False
 
-    def ac3(self, sudoko_board: SudokoBoard) -> bool:
-        variables: List[Tuple[int, int]] = sudoko_board.variables
-        domains: Dict[Tuple[int, int], List[int]] = sudoko_board.domains
-        neighbours: Dict[Tuple[int, int], List[Tuple[int, int]]] = (
-            sudoko_board.neighbours
-        )
+    # TODO
+    def ac3(
+        self, sudoko_board: SudokoBoard, affected_cell: Tuple[int, int] | None = None
+    ) -> bool:
+        return False
 
-        queue: collections.deque[Tuple[Tuple[int, int], Tuple[int, int]]] = (
-            collections.deque([(xi, xj) for xi in variables for xj in neighbours[xi]])
-        )
-        while queue:
-            xi, xj = queue.popleft()
-            if self.revise(xi, xj, domains):
-                if len(domains[xi]) == 0:
-                    return False
-                for neighbour in neighbours[xi]:
-                    if neighbour == xj:
-                        continue
-                    queue.append((neighbour, xi))
-        return True
-
+    # TODO
     def revise(
         self,
         xi: Tuple[int, int],
         xj: Tuple[int, int],
         domains: Dict[Tuple[int, int], List[int]],
     ) -> bool:
-        revised = False
-        for x in list(domains[xi]):
-            if not any(x != y for y in domains[xj]):
-                domains[xi].remove(x)
-                revised = True
-        return revised
+        return False
 
     def __take_snapshot(self, step: str, sudoko_board: SudokoBoard):
         self.snapshots.append(
