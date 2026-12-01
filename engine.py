@@ -96,7 +96,13 @@ class Engine:
         xj: Tuple[int, int],
         domains: Dict[Tuple[int, int], List[int]],
     ) -> bool:
-        return False
+        revised: bool = False
+
+        for value_xi in domains[xi][:]:
+            if value_xi in domains[xj] and len(domains[xj]) == 1:
+                domains[xi].pop(value_xi)
+                revised = True
+        return revised
 
     def __take_snapshot(self, step: str, sudoko_board: SudokoBoard):
         self.snapshots.append(
