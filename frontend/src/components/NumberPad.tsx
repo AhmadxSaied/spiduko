@@ -11,6 +11,7 @@ interface NumberPadProps {
   onErase: () => void;
   onUndo: () => void;
   onRedo: () => void;
+  showControlsHint?: boolean;
   theme: ThemeMode;
 }
 
@@ -25,10 +26,9 @@ export const NumberPad: React.FC<NumberPadProps> = ({
   onErase,
   onUndo,
   onRedo,
-  theme,
+  showControlsHint = false,
+  theme: _theme,
 }) => {
-  const isDark = theme === 'dark';
-
   const counts = new Map<number, number>();
   for (const row of board) {
     for (const val of row) {
@@ -39,8 +39,8 @@ export const NumberPad: React.FC<NumberPadProps> = ({
   }
 
   return (
-    <div className="w-full max-w-[540px] flex flex-col gap-2">
-      <div className="grid grid-cols-9 gap-1.5">
+    <div className="w-full max-w-[var(--board-max-w)] flex flex-col gap-2">
+      <div className="grid grid-cols-5 sm:grid-cols-9 gap-2">
         {DIGITS.map((d) => {
           const remaining = Math.max(0, 9 - (counts.get(d) ?? 0));
           const exhausted = remaining === 0;
@@ -50,20 +50,13 @@ export const NumberPad: React.FC<NumberPadProps> = ({
               type="button"
               disabled={disabled || exhausted}
               onClick={() => onDigit(d)}
-              className={`flex flex-col items-center justify-center py-2 rounded-xl border transition focus:outline-none ${
-                isDark
-                  ? 'bg-slate-900 border-slate-800 hover:bg-slate-800 hover:border-slate-700 text-slate-100 disabled:opacity-30'
-                  : 'bg-white border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-slate-900 shadow-xs disabled:opacity-35'
-              } disabled:pointer-events-none`}
+              aria-label={`Enter digit ${d}, ${remaining} remaining`}
+              className="hud-btn hud-focus numpad-key flex flex-col items-center justify-center py-2 px-1"
             >
-              <span className="text-base sm:text-lg font-semibold leading-none">
+              <span className="text-lg font-bold tabular-nums leading-none">
                 {d}
               </span>
-              <span
-                className={`text-[10px] font-mono mt-1 leading-none ${
-                  isDark ? 'text-slate-400' : 'text-slate-500'
-                }`}
-              >
+              <span className="text-sm font-mono tabular-nums mt-1 leading-none text-[var(--text-muted)]">
                 {remaining}
               </span>
             </button>
@@ -76,13 +69,9 @@ export const NumberPad: React.FC<NumberPadProps> = ({
           type="button"
           disabled={!canUndo}
           onClick={onUndo}
-          className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border text-xs font-medium transition ${
-            isDark
-              ? 'bg-slate-900 border-slate-800 hover:bg-slate-800 text-slate-300 disabled:opacity-30'
-              : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700 disabled:opacity-35'
-          } disabled:pointer-events-none`}
+          className="hud-btn hud-focus inline-flex items-center justify-center gap-2 px-3"
         >
-          <Undo2 className="w-3.5 h-3.5" />
+          <Undo2 className="w-4 h-4 shrink-0" />
           <span>Undo</span>
         </button>
 
@@ -90,13 +79,9 @@ export const NumberPad: React.FC<NumberPadProps> = ({
           type="button"
           disabled={disabled}
           onClick={onErase}
-          className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border text-xs font-medium transition ${
-            isDark
-              ? 'bg-slate-900 border-slate-800 hover:bg-slate-800 text-slate-300 disabled:opacity-30'
-              : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700 disabled:opacity-35'
-          } disabled:pointer-events-none`}
+          className="hud-btn hud-btn--danger-hover hud-focus inline-flex items-center justify-center gap-2 px-3"
         >
-          <Eraser className="w-3.5 h-3.5" />
+          <Eraser className="w-4 h-4 shrink-0" />
           <span>Erase</span>
         </button>
 
@@ -104,16 +89,22 @@ export const NumberPad: React.FC<NumberPadProps> = ({
           type="button"
           disabled={!canRedo}
           onClick={onRedo}
-          className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border text-xs font-medium transition ${
-            isDark
-              ? 'bg-slate-900 border-slate-800 hover:bg-slate-800 text-slate-300 disabled:opacity-30'
-              : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700 disabled:opacity-35'
-          } disabled:pointer-events-none`}
+          className="hud-btn hud-focus inline-flex items-center justify-center gap-2 px-3"
         >
-          <Redo2 className="w-3.5 h-3.5" />
+          <Redo2 className="w-4 h-4 shrink-0" />
           <span>Redo</span>
         </button>
       </div>
+
+      {/* Keyboard / D-Pad Shortcut Legend (only shown in editable tabs per Contextual HUD Visibility) */}
+      {showControlsHint && (
+        <div className="hud-subpanel w-full px-3 py-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm tabular-nums text-[var(--text-muted)]">
+          <span>Move: Arrow Keys</span>
+          <span>Row Ends: Home / End</span>
+          <span>Fill: 1–9</span>
+          <span>Clear: Backspace / Del</span>
+        </div>
+      )}
     </div>
   );
 };

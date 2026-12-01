@@ -4,12 +4,11 @@ import {
   Eye,
   Gamepad2,
   Grid3X3,
-  Moon,
   RotateCcw,
   Shuffle,
   Sparkles,
-  Sun,
   Wand2,
+  Zap,
 } from 'lucide-react';
 import {
   generateGame,
@@ -26,6 +25,7 @@ import {
   PLAYBACK_SPEEDS,
   type PlaybackSpeed,
 } from './components/PlaybackDock';
+import { SpiderEmblem, SpiderWebBackdrop } from './components/SpiderWebBackdrop';
 import { SudokuGrid } from './components/SudokuGrid';
 import type {
   Board,
@@ -121,6 +121,10 @@ export default function App() {
   const conflictTimerRef = useRef<number | null>(null);
 
   const isDark = theme === 'dark';
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
 
   const triggerConflict = useCallback(
     (row: number, col: number, pill: StatusPill) => {
@@ -631,87 +635,62 @@ export default function App() {
 
   return (
     <div
-      className={`min-h-screen transition-colors flex flex-col items-center px-4 py-5 gap-4 ${
-        isDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'
-      }`}
+      data-theme={theme}
+      className="app-shell flex flex-col items-center gap-4"
     >
+      <SpiderWebBackdrop />
+
       {/* Top Header Bar */}
-      <header
-        className={`w-full max-w-[920px] rounded-2xl border px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 ${
-          isDark
-            ? 'bg-slate-900/90 border-slate-800 shadow-lg shadow-black/30'
-            : 'bg-white border-slate-200 shadow-sm'
-        }`}
-      >
+      <header className="app-foreground hud-panel w-full max-w-[var(--layout-max-w)] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="text-sm sm:text-base font-bold tracking-tight">
-            Sudoku CSP Studio
+          <SpiderEmblem statusTone={activeStatusPill.tone} is2099={isDark} />
+          <span className="text-base sm:text-lg font-extrabold tracking-tight hud-text">
+            {isDark ? 'Sudoku 2099' : 'Sudoku Miles'}
           </span>
-          <span
-            className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold border ${
-              isDark
-                ? 'bg-sky-500/10 border-sky-500/30 text-sky-400'
-                : 'bg-sky-50 border-sky-200 text-sky-700'
-            }`}
-          >
+          <span className="hud-chip-cobalt px-2.5 py-1 rounded-[var(--radius-sm)] text-sm font-mono font-bold">
             AC-3 + MAC
           </span>
         </div>
 
         {/* 3-Tab Mode Switcher */}
-        <nav
+        <div
+          role="tablist"
           aria-label="Game Modes"
-          className={`inline-flex items-center p-1 rounded-xl border ${
-            isDark
-              ? 'bg-slate-950 border-slate-800'
-              : 'bg-slate-100 border-slate-200'
-          }`}
+          className="hud-tablist inline-flex flex-wrap items-center gap-2"
         >
           <button
             type="button"
+            role="tab"
+            aria-selected={mode === 'ai_auto'}
             onClick={() => handleModeSwitch('ai_auto')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-              mode === 'ai_auto'
-                ? 'bg-sky-500 text-slate-950 shadow-xs'
-                : isDark
-                  ? 'text-slate-400 hover:text-slate-200'
-                  : 'text-slate-600 hover:text-slate-900'
-            }`}
+            className="hud-tab hud-focus flex items-center gap-2 px-3.5"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Sparkles className="w-4 h-4 shrink-0" />
             <span>AI Auto</span>
           </button>
 
           <button
             type="button"
+            role="tab"
+            aria-selected={mode === 'custom'}
             onClick={() => handleModeSwitch('custom')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-              mode === 'custom'
-                ? 'bg-sky-500 text-slate-950 shadow-xs'
-                : isDark
-                  ? 'text-slate-400 hover:text-slate-200'
-                  : 'text-slate-600 hover:text-slate-900'
-            }`}
+            className="hud-tab hud-focus flex items-center gap-2 px-3.5"
           >
-            <Grid3X3 className="w-3.5 h-3.5" />
+            <Grid3X3 className="w-4 h-4 shrink-0" />
             <span>Custom Board</span>
           </button>
 
           <button
             type="button"
+            role="tab"
+            aria-selected={mode === 'play_live'}
             onClick={() => handleModeSwitch('play_live')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-              mode === 'play_live'
-                ? 'bg-sky-500 text-slate-950 shadow-xs'
-                : isDark
-                  ? 'text-slate-400 hover:text-slate-200'
-                  : 'text-slate-600 hover:text-slate-900'
-            }`}
+            className="hud-tab hud-focus flex items-center gap-2 px-3.5"
           >
-            <Gamepad2 className="w-3.5 h-3.5" />
+            <Gamepad2 className="w-4 h-4 shrink-0" />
             <span>Play Live</span>
           </button>
-        </nav>
+        </div>
 
         {/* Right Header Controls: Show Solution + Theme */}
         <div className="flex items-center gap-2">
@@ -721,52 +700,47 @@ export default function App() {
             disabled={busy}
             aria-checked={showSolution}
             onClick={handleToggleShowSolution}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium transition disabled:opacity-50 ${
-              showSolution
-                ? 'bg-amber-500/15 border-amber-500/40 text-amber-400'
-                : isDark
-                  ? 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
-                  : 'bg-slate-100 border-slate-200 text-slate-600 hover:text-slate-900'
+            className={`hud-btn hud-focus inline-flex items-center gap-2 px-3.5 ${
+              showSolution ? 'hud-btn--amber-active' : 'hud-btn--muted'
             }`}
           >
-            <Eye className="w-3.5 h-3.5" />
+            <Eye className="w-4 h-4 shrink-0" />
             <span>Show Solution</span>
           </button>
 
           <button
             type="button"
             onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-            aria-label="Toggle Theme"
-            className={`p-2 rounded-xl border transition ${
-              isDark
-                ? 'bg-slate-950 border-slate-800 text-slate-300 hover:bg-slate-800'
-                : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
-            }`}
+            aria-label={
+              isDark ? 'Switch to Miles Morales Suit Theme' : 'Switch to Spider-Man 2099 Suit Theme'
+            }
+            className="hud-btn hud-btn--muted hud-focus inline-flex items-center gap-2 px-3.5"
           >
-            {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            <Zap
+              className={`w-4 h-4 shrink-0 ${
+                isDark ? 'text-[var(--accent-cobalt)]' : 'text-[var(--accent-crimson)]'
+              }`}
+            />
+            <span>{isDark ? '2099' : 'Miles'}</span>
           </button>
         </div>
       </header>
 
       {/* Two-Column Studio Stage */}
-      <main className="w-full max-w-[920px] flex flex-col lg:flex-row items-center lg:items-start justify-center gap-5">
+      <main className="app-foreground w-full max-w-[var(--layout-max-w)] flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6">
         {/* Left / Center Stage */}
-        <section className="w-full max-w-[540px] flex flex-col items-center gap-3">
+        <section className="w-full max-w-[var(--board-max-w)] flex flex-col items-center gap-3">
           {/* Action Strip */}
           <div className="w-full flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               {mode !== 'custom' ? (
                 <button
                   type="button"
                   disabled={busy}
                   onClick={handleNewPuzzle}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium transition disabled:opacity-50 ${
-                    isDark
-                      ? 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-200'
-                      : 'bg-white hover:bg-slate-100 border-slate-200 text-slate-800'
-                  }`}
+                  className="hud-btn hud-focus inline-flex items-center gap-2 px-4"
                 >
-                  <Shuffle className="w-3.5 h-3.5 text-sky-400" />
+                  <Shuffle className="w-4 h-4 shrink-0 text-[var(--accent-cobalt)]" />
                   <span>New Puzzle</span>
                 </button>
               ) : (
@@ -774,13 +748,9 @@ export default function App() {
                   type="button"
                   disabled={busy}
                   onClick={handleClearCustom}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium transition disabled:opacity-50 ${
-                    isDark
-                      ? 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-200'
-                      : 'bg-white hover:bg-slate-100 border-slate-200 text-slate-800'
-                  }`}
+                  className="hud-btn hud-btn--danger-hover hud-focus inline-flex items-center gap-2 px-4"
                 >
-                  <Eraser className="w-3.5 h-3.5 text-slate-400" />
+                  <Eraser className="w-4 h-4 shrink-0" />
                   <span>Clear</span>
                 </button>
               )}
@@ -789,9 +759,9 @@ export default function App() {
                 type="button"
                 disabled={busy}
                 onClick={handleSolve}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-semibold text-emerald-400 transition disabled:opacity-50"
+                className="hud-btn hud-btn--cobalt-soft hud-focus inline-flex items-center gap-2 px-4 font-bold"
               >
-                <Wand2 className="w-3.5 h-3.5" />
+                <Wand2 className="w-4 h-4 shrink-0" />
                 <span>{mode === 'custom' ? 'Load & Solve' : 'Solve AI'}</span>
               </button>
 
@@ -799,13 +769,9 @@ export default function App() {
                 type="button"
                 disabled={busy}
                 onClick={handleReset}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium transition disabled:opacity-50 ${
-                  isDark
-                    ? 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-300'
-                    : 'bg-white hover:bg-slate-100 border-slate-200 text-slate-700'
-                }`}
+                className="hud-btn hud-btn--danger-hover hud-focus inline-flex items-center gap-2 px-4"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
+                <RotateCcw className="w-4 h-4 shrink-0" />
                 <span>Reset</span>
               </button>
             </div>
@@ -813,53 +779,50 @@ export default function App() {
 
           {/* Custom Board Quick-Load Presets + 81-char Paste */}
           {mode === 'custom' && (
-            <div
-              className={`w-full rounded-xl border p-2.5 flex flex-wrap items-center justify-between gap-2 ${
-                isDark
-                  ? 'bg-slate-900/80 border-slate-800'
-                  : 'bg-white border-slate-200'
-              }`}
-            >
-              <div className="flex items-center gap-1.5">
+            <div className="hud-panel w-full p-3 flex flex-col gap-3">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => handleLoadPreset(PRESET_EASY)}
-                  className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-[11px] font-semibold text-emerald-400 transition"
+                  className="hud-btn hud-btn--emerald-soft hud-focus inline-flex items-center justify-center px-3 font-bold"
                 >
                   Easy
                 </button>
                 <button
                   type="button"
                   onClick={() => handleLoadPreset(PRESET_HARD)}
-                  className="px-2.5 py-1 rounded-lg bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/30 text-[11px] font-semibold text-violet-400 transition"
+                  className="hud-btn hud-btn--violet-soft hud-focus inline-flex items-center justify-center px-3 font-bold"
                 >
                   Hard
                 </button>
                 <button
                   type="button"
                   onClick={() => handleLoadPreset(PRESET_CONFLICT)}
-                  className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-[11px] font-semibold text-rose-400 transition"
+                  className="hud-btn hud-btn--crimson-soft hud-focus inline-flex items-center justify-center px-3 font-bold"
                 >
                   Invalid Conflict
                 </button>
               </div>
 
-              <div className="flex items-center gap-1.5 flex-1 min-w-[190px]">
+              <div className="w-full flex items-center gap-2">
                 <input
                   type="text"
                   value={pasteInput}
                   onChange={(e) => setPasteInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleApplyPaste();
+                    }
+                  }}
                   placeholder="Paste 81-char string"
-                  className={`flex-1 px-2.5 py-1 rounded-lg border text-xs font-mono outline-none ${
-                    isDark
-                      ? 'bg-slate-950 border-slate-800 text-slate-200 placeholder:text-slate-600 focus:border-sky-500'
-                      : 'bg-slate-50 border-slate-200 text-slate-800 placeholder:text-slate-400 focus:border-sky-500'
-                  }`}
+                  aria-label="Paste 81-character Sudoku string"
+                  className="hud-input hud-focus min-w-0 flex-1 px-3 font-mono tabular-nums"
                 />
                 <button
                   type="button"
                   onClick={handleApplyPaste}
-                  className="px-2.5 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-[11px] font-semibold transition"
+                  className="hud-btn hud-btn--cobalt-solid hud-focus shrink-0 inline-flex items-center justify-center px-4 font-bold"
                 >
                   Apply
                 </button>
@@ -894,6 +857,7 @@ export default function App() {
             }}
             onUndo={handleUndo}
             onRedo={handleRedo}
+            showControlsHint={mode !== 'ai_auto' && snapshots.length === 0}
             theme={theme}
           />
         </section>

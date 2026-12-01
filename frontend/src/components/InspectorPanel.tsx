@@ -22,34 +22,65 @@ interface InspectorPanelProps {
 
 const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-function formatHistoryEvent(snap: Snapshot, idx: number): {
+function formatHistoryEvent(
+  snap: Snapshot,
+  idx: number
+): {
   label: string;
-  tone: 'emerald' | 'violet' | 'rose' | 'slate';
+  marker: string;
+  toneClass: string;
 } {
   const step = snap.step;
-  const ac3Match = /AC3 reduced cell x = (\d+), y = (\d+) with the value: (\d+)/.exec(step);
+  const ac3Match = /AC3 reduced cell x = (\d+), y = (\d+) with the value: (\d+)/.exec(
+    step
+  );
   if (ac3Match) {
     return {
-      label: `AC3 Singleton (${Number(ac3Match[1]) + 1},${Number(ac3Match[2]) + 1}) = ${ac3Match[3]}`,
-      tone: 'emerald',
+      label: `AC3 (${Number(ac3Match[1]) + 1},${Number(ac3Match[2]) + 1}) = ${ac3Match[3]}`,
+      marker: '◆',
+      toneClass: 'text-[var(--accent-emerald)]',
     };
   }
   if (step.includes('ac3')) {
-    return { label: 'Initial AC-3', tone: 'emerald' };
+    return {
+      label: 'Initial AC-3',
+      marker: '◆',
+      toneClass: 'text-[var(--accent-emerald)]',
+    };
   }
   if (step === 'Assignment') {
-    return { label: `Assign #${idx + 1}`, tone: 'violet' };
+    return {
+      label: `Assign #${idx + 1}`,
+      marker: '●',
+      toneClass: 'text-[var(--accent-violet)]',
+    };
   }
   if (step === 'Assignment Failed') {
-    return { label: 'Dead End', tone: 'rose' };
+    return {
+      label: 'Dead End',
+      marker: '▲',
+      toneClass: 'text-[var(--accent-crimson)]',
+    };
   }
   if (step === 'Backtrack') {
-    return { label: 'Backtrack', tone: 'rose' };
+    return {
+      label: 'Backtrack',
+      marker: '▲',
+      toneClass: 'text-[var(--accent-crimson)]',
+    };
   }
-  return { label: step, tone: 'slate' };
+  return {
+    label: step,
+    marker: '■',
+    toneClass: 'text-[var(--text-muted)]',
+  };
 }
 
-function getPeerEliminatedDigits(board: Board, row: number, col: number): Set<number> {
+function getPeerEliminatedDigits(
+  board: Board,
+  row: number,
+  col: number
+): Set<number> {
   const used = new Set<number>();
   if (board.length !== 9) return used;
   for (let i = 0; i < 9; i++) {
@@ -81,17 +112,8 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   onJumpSnapshot,
   canEditSelected,
   onSelectDomainDigit,
-  theme,
+  theme: _theme,
 }) => {
-  const isDark = theme === 'dark';
-
-  const cardClass = isDark
-    ? 'bg-slate-900/90 border-slate-800'
-    : 'bg-white border-slate-200 shadow-xs';
-  const subCardClass = isDark
-    ? 'bg-slate-950/70 border-slate-800/80'
-    : 'bg-slate-50 border-slate-200/80';
-
   const selR = selected?.[0] ?? 0;
   const selC = selected?.[1] ?? 0;
   const selKey = `${selR},${selC}`;
@@ -100,60 +122,61 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   const selPruned = prunedDomains[selKey] ?? [];
   const peerUsed = getPeerEliminatedDigits(board, selR, selC);
 
-  const pillToneClass =
+  const statusMeta =
     statusPill.tone === 'emerald'
-      ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35'
+      ? { pillClass: 'status-pill status-pill--emerald', glyph: '✓' }
       : statusPill.tone === 'rose'
-        ? 'bg-rose-500/15 text-rose-400 border-rose-500/35'
+        ? { pillClass: 'status-pill status-pill--crimson', glyph: '▲' }
         : statusPill.tone === 'sky'
-          ? 'bg-sky-500/15 text-sky-400 border-sky-500/35'
-          : isDark
-            ? 'bg-slate-800 text-slate-300 border-slate-700'
-            : 'bg-slate-100 text-slate-600 border-slate-300';
+          ? { pillClass: 'status-pill status-pill--cobalt', glyph: '◆' }
+          : { pillClass: 'status-pill status-pill--neutral', glyph: '●' };
 
   const visibleHistory = snapshots
     .map((s, idx) => ({ snap: s, idx }))
     .slice(Math.max(0, snapIndex - 7), Math.max(8, snapIndex + 1));
 
   return (
-    <aside className="w-full lg:w-[320px] shrink-0 flex flex-col gap-3">
-      {/* Live Solver Stats Cards */}
-      <div className={`rounded-2xl border p-3.5 flex flex-col gap-3 ${cardClass}`}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-            <Activity className="w-3.5 h-3.5 text-sky-400" />
+    <aside className="w-full max-w-[var(--board-max-w)] lg:w-[var(--inspector-w)] shrink-0 flex flex-col gap-3">
+      {/* Live Solver Telemetry */}
+      <div className="hud-panel p-4 flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)] hud-text">
+            <Activity className="w-4 h-4 shrink-0 text-[var(--accent-cobalt)]" />
             <span>Telemetry</span>
           </div>
           <span
-            className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${pillToneClass}`}
+            className={`${statusMeta.pillClass} inline-flex items-center gap-1.5 px-3 py-1`}
           >
-            {statusPill.label}
+            <span aria-hidden="true">{statusMeta.glyph}</span>
+            <span>{statusPill.label}</span>
           </span>
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          <div className={`rounded-xl border px-3 py-2 ${subCardClass}`}>
-            <div className="text-[11px] text-slate-400">Empty Cells</div>
-            <div className="text-lg font-mono font-bold mt-0.5">{emptyCells}</div>
+          <div className="hud-subpanel px-3 py-2.5">
+            <div className="text-sm text-[var(--text-muted)]">Empty Cells</div>
+            <div className="text-2xl font-mono font-bold tabular-nums mt-0.5 text-[var(--text-primary)] hud-text">
+              {emptyCells}
+            </div>
           </div>
 
-          <div className={`rounded-xl border px-3 py-2 ${subCardClass}`}>
-            <div className="text-[11px] text-slate-400">AC-3 Pruned</div>
-            <div className="text-lg font-mono font-bold text-emerald-400 mt-0.5">
+          <div className="hud-subpanel px-3 py-2.5">
+            <div className="text-sm text-[var(--text-muted)]">AC-3 Pruned</div>
+            <div className="text-2xl font-mono font-bold tabular-nums mt-0.5 text-[var(--accent-emerald)] hud-text">
               {ac3PrunedCount}
             </div>
           </div>
 
-          <div className={`rounded-xl border px-3 py-2 ${subCardClass}`}>
-            <div className="text-[11px] text-slate-400">Backtracks</div>
-            <div className="text-lg font-mono font-bold text-rose-400 mt-0.5">
+          <div className="hud-subpanel px-3 py-2.5">
+            <div className="text-sm text-[var(--text-muted)]">Backtracks</div>
+            <div className="text-2xl font-mono font-bold tabular-nums mt-0.5 text-[var(--accent-crimson)] hud-text">
               {backtracksCount}
             </div>
           </div>
 
-          <div className={`rounded-xl border px-3 py-2 ${subCardClass}`}>
-            <div className="text-[11px] text-slate-400">Solve Time</div>
-            <div className="text-lg font-mono font-bold text-sky-400 mt-0.5">
+          <div className="hud-subpanel px-3 py-2.5">
+            <div className="text-sm text-[var(--text-muted)]">Solve Time</div>
+            <div className="text-2xl font-mono font-bold tabular-nums mt-0.5 text-[var(--accent-cobalt)] hud-text">
               {solveTimeMs !== null ? `${solveTimeMs}ms` : '—'}
             </div>
           </div>
@@ -161,33 +184,37 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
       </div>
 
       {/* Selected Cell Domain Inspector */}
-      <div className={`rounded-2xl border p-3.5 flex flex-col gap-2.5 ${cardClass}`}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-            <Cpu className="w-3.5 h-3.5 text-violet-400" />
+      <div className="hud-panel p-4 flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)] hud-text">
+            <Cpu className="w-4 h-4 shrink-0 text-[var(--accent-violet)]" />
             <span>Cell Domain</span>
           </div>
-          <span className="text-xs font-mono font-semibold text-sky-400">
+          <span className="text-sm font-mono font-bold tabular-nums text-[var(--accent-cobalt)]">
             R{selR + 1} • C{selC + 1}
           </span>
         </div>
 
         {selVal !== 0 ? (
-          <div
-            className={`rounded-xl border py-2.5 px-3 flex items-center justify-between ${subCardClass}`}
-          >
-            <span className="text-xs text-slate-400">Assigned</span>
-            <span className="text-base font-mono font-bold text-sky-400">
+          <div className="hud-subpanel py-3 px-3.5 flex items-center justify-between">
+            <span className="text-sm text-[var(--text-muted)]">Assigned Value</span>
+            <span className="text-2xl font-mono font-bold tabular-nums text-[var(--accent-cobalt)] hud-text">
               {selVal}
             </span>
           </div>
         ) : (
-          <div className="grid grid-cols-9 gap-1">
+          <div className="grid grid-cols-5 gap-2">
             {DIGITS.map((d) => {
               const isNewlyPruned = selPruned.includes(d);
               const inDomain =
                 selDomain.length > 0 ? selDomain.includes(d) : !peerUsed.has(d);
               const eliminatedByPeer = peerUsed.has(d) || !inDomain;
+
+              const chipClass = isNewlyPruned
+                ? 'domain-chip domain-chip--pruned animate-prune-flash'
+                : inDomain
+                  ? 'domain-chip domain-chip--available'
+                  : 'domain-chip domain-chip--eliminated';
 
               return (
                 <button
@@ -195,19 +222,16 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   type="button"
                   disabled={!canEditSelected || eliminatedByPeer}
                   onClick={() => onSelectDomainDigit(d)}
-                  className={`h-8 rounded-lg font-mono text-xs font-semibold border transition flex items-center justify-center ${
+                  aria-label={
                     isNewlyPruned
-                      ? 'bg-rose-500/20 border-rose-500/50 text-rose-400 line-through animate-prune-flash'
+                      ? `Digit ${d}, pruned`
                       : inDomain
-                        ? isDark
-                          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25'
-                          : 'bg-emerald-50 border-emerald-300 text-emerald-700 hover:bg-emerald-100'
-                        : isDark
-                          ? 'bg-slate-950/50 border-slate-800/60 text-slate-600 line-through'
-                          : 'bg-slate-100 border-slate-200 text-slate-400 line-through'
-                  } disabled:cursor-default`}
+                        ? `Select domain digit ${d}`
+                        : `Digit ${d}, eliminated`
+                  }
+                  className={`${chipClass} hud-focus font-mono tabular-nums flex items-center justify-center`}
                 >
-                  {d}
+                  <span>{d}</span>
                 </button>
               );
             })}
@@ -216,58 +240,47 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
       </div>
 
       {/* Compact Step History Feed */}
-      <div className={`rounded-2xl border p-3.5 flex flex-col gap-2.5 ${cardClass}`}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-            <History className="w-3.5 h-3.5 text-emerald-400" />
+      <div className="hud-panel p-4 flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[var(--text-secondary)] hud-text">
+            <History className="w-4 h-4 shrink-0 text-[var(--accent-emerald)]" />
             <span>Step Feed</span>
           </div>
-          <span className="text-[11px] font-mono text-slate-400">
+          <span className="text-sm font-mono tabular-nums text-[var(--text-muted)]">
             {snapshots.length > 0 ? `${snapIndex + 1}/${snapshots.length}` : '0/0'}
           </span>
         </div>
 
-        <div className="flex flex-col gap-1 max-h-[190px] overflow-y-auto pr-0.5">
+        <div className="flex flex-col gap-2 max-h-[15rem] overflow-y-auto pr-0.5">
           {snapshots.length === 0 ? (
-            <div
-              className={`rounded-xl border py-4 px-3 flex items-center justify-center gap-2 text-xs text-slate-400 ${subCardClass}`}
-            >
-              <Layers className="w-3.5 h-3.5 opacity-60" />
-              <span>No Trace</span>
+            <div className="hud-subpanel py-4 px-3 flex items-center justify-center gap-2 text-sm text-[var(--text-muted)]">
+              <Layers className="w-4 h-4 opacity-70" />
+              <span>No Trace Yet</span>
             </div>
           ) : (
             visibleHistory.map(({ snap, idx }) => {
               const info = formatHistoryEvent(snap, idx);
               const isActive = idx === snapIndex;
-              const dotClass =
-                info.tone === 'emerald'
-                  ? 'bg-emerald-400'
-                  : info.tone === 'violet'
-                    ? 'bg-violet-400'
-                    : info.tone === 'rose'
-                      ? 'bg-rose-400'
-                      : 'bg-slate-400';
 
               return (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => onJumpSnapshot(idx)}
-                  className={`w-full text-left px-2.5 py-1.5 rounded-lg border text-xs flex items-center justify-between gap-2 transition ${
-                    isActive
-                      ? isDark
-                        ? 'bg-sky-500/15 border-sky-500/40 text-sky-200 font-medium'
-                        : 'bg-sky-50 border-sky-300 text-sky-900 font-medium'
-                      : isDark
-                        ? 'bg-slate-950/50 border-slate-800/70 text-slate-300 hover:bg-slate-800/70'
-                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                  className={`step-item hud-focus px-3 py-2 flex items-center justify-between gap-2 ${
+                    isActive ? 'step-item--active' : ''
                   }`}
                 >
                   <span className="flex items-center gap-2 truncate">
-                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotClass}`} />
-                    <span className="truncate">{info.label}</span>
+                    <span
+                      aria-hidden="true"
+                      className={`shrink-0 font-bold ${info.toneClass}`}
+                    >
+                      {info.marker}
+                    </span>
+                    <span className="truncate font-medium">{info.label}</span>
                   </span>
-                  <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                  <span className="text-sm font-mono tabular-nums shrink-0 text-[var(--text-muted)]">
                     #{idx + 1}
                   </span>
                 </button>

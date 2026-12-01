@@ -1,0 +1,794 @@
+/* ==========================================================================
+   Spider-Man 2099 Tactical HUD & Grid Components
+   All interactive states live in CSS (never overridden by inline style)
+   ========================================================================== */
+
+.app-shell {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  padding: var(--safe-zone-pad);
+  overflow-x: clip;
+  transition:
+    background-color var(--motion-ui) var(--ease-tactical),
+    color var(--motion-ui) var(--ease-tactical);
+}
+
+.app-foreground {
+  position: relative;
+  z-index: var(--z-base);
+}
+
+/* Subtle Outer-Corner Spider Web Backdrop (never overlaps board digits) */
+.web-backdrop {
+  position: fixed;
+  inset: var(--space-sm);
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.web-corner {
+  position: absolute;
+  width: clamp(15rem, 28vw, 26rem);
+  height: clamp(15rem, 28vw, 26rem);
+  color: var(--web-stroke);
+  transition: color var(--motion-ui) var(--ease-tactical);
+}
+
+.web-corner--tl {
+  top: var(--space-2xs);
+  left: var(--space-2xs);
+}
+
+.web-corner--br {
+  right: var(--space-2xs);
+  bottom: var(--space-2xs);
+  transform: rotate(180deg);
+}
+
+.web-spider-perch {
+  color: var(--spider-silhouette);
+  will-change: transform;
+  transition: color var(--motion-ui) var(--ease-tactical);
+}
+
+/* Reactive Spider Emblem in Header (static at rest, <=260ms feedback on events) */
+.spider-emblem {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--accent-crimson-soft);
+  border: 2px solid var(--accent-crimson-border);
+  color: var(--accent-crimson);
+  transition:
+    background-color var(--motion-fast) var(--ease-tactical),
+    border-color var(--motion-fast) var(--ease-tactical),
+    color var(--motion-fast) var(--ease-tactical);
+}
+
+.spider-emblem--alert::after,
+.spider-emblem--solved::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: var(--radius-md);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.spider-emblem--alert {
+  background-color: var(--accent-crimson);
+  border-color: var(--accent-crimson-strong);
+  color: var(--text-on-crimson);
+}
+
+.spider-emblem--alert::after {
+  border: 2px solid var(--accent-crimson);
+  animation: spider-sense-ring var(--motion-pulse) var(--ease-tactical) both;
+}
+
+.spider-emblem--solved {
+  background-color: var(--accent-emerald-soft);
+  border-color: var(--accent-emerald);
+  color: var(--accent-emerald);
+}
+
+.spider-emblem--solved::after {
+  border: 2px solid var(--accent-emerald);
+  animation: spider-sense-ring var(--motion-pulse) var(--ease-tactical) both;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-text {
+  text-shadow: var(--hud-text-shadow);
+}
+
+/* Focus indicators for keyboard & controller navigation */
+.hud-focus:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.grid-cell:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -3px;
+  z-index: var(--z-focus);
+}
+
+/* Panels */
+.hud-panel {
+  background-color: var(--bg-surface);
+  border: 2px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--panel-shadow);
+  transition:
+    background-color var(--motion-ui) var(--ease-tactical),
+    border-color var(--motion-ui) var(--ease-tactical);
+}
+
+.hud-subpanel {
+  background-color: var(--bg-surface-muted);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  transition:
+    background-color var(--motion-ui) var(--ease-tactical),
+    border-color var(--motion-ui) var(--ease-tactical);
+}
+
+/* Header Accent & Badges */
+.brand-stripe {
+  width: 0.4rem;
+  height: 1.5rem;
+  border-radius: var(--radius-xs);
+  background: linear-gradient(180deg, var(--accent-crimson), var(--accent-cobalt));
+}
+
+.hud-chip-cobalt {
+  background-color: var(--accent-cobalt-soft);
+  border: 1px solid var(--accent-cobalt-border);
+  color: var(--accent-cobalt);
+}
+
+/* Buttons & Controls (>=44px hit area, real hover/active states) */
+.hud-btn {
+  min-height: var(--touch-min);
+  background-color: var(--bg-surface);
+  border: 2px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-size: var(--text-ui-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-tactical),
+    border-color var(--motion-fast) var(--ease-tactical),
+    color var(--motion-fast) var(--ease-tactical),
+    transform var(--motion-fast) var(--ease-tactical);
+}
+
+.hud-btn:hover:not(:disabled) {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--accent-cobalt);
+}
+
+.hud-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.hud-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.hud-btn--icon {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0;
+  background-color: var(--bg-surface-muted);
+}
+
+.hud-btn--muted {
+  background-color: var(--bg-surface-muted);
+  color: var(--text-secondary);
+}
+
+.hud-btn--danger-hover:hover:not(:disabled) {
+  border-color: var(--accent-crimson);
+  color: var(--accent-crimson);
+}
+
+.hud-btn--crimson {
+  background-color: var(--accent-crimson);
+  border-color: var(--accent-crimson-strong);
+  color: var(--text-on-crimson);
+}
+
+.hud-btn--crimson:hover:not(:disabled) {
+  background-color: var(--accent-crimson-hover);
+  border-color: var(--accent-crimson);
+}
+
+.hud-btn--cobalt-solid {
+  background-color: var(--accent-cobalt);
+  border-color: var(--accent-cobalt-strong);
+  color: var(--text-on-cobalt);
+}
+
+.hud-btn--cobalt-solid:hover:not(:disabled) {
+  background-color: var(--accent-cobalt-hover);
+  border-color: var(--accent-cobalt);
+}
+
+.hud-btn--cobalt-soft {
+  background-color: var(--accent-cobalt-soft);
+  border-color: var(--accent-cobalt-border);
+  color: var(--accent-cobalt);
+}
+
+.hud-btn--cobalt-soft:hover:not(:disabled) {
+  background-color: var(--accent-cobalt);
+  border-color: var(--accent-cobalt-strong);
+  color: var(--text-on-cobalt);
+}
+
+.hud-btn--emerald-soft {
+  background-color: var(--accent-emerald-soft);
+  border-color: var(--accent-emerald-border);
+  color: var(--accent-emerald);
+}
+
+.hud-btn--emerald-soft:hover:not(:disabled) {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--accent-emerald);
+}
+
+.hud-btn--violet-soft {
+  background-color: var(--accent-violet-soft);
+  border-color: var(--accent-violet-border);
+  color: var(--accent-violet);
+}
+
+.hud-btn--violet-soft:hover:not(:disabled) {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--accent-violet);
+}
+
+.hud-btn--crimson-soft {
+  background-color: var(--accent-crimson-soft);
+  border-color: var(--accent-crimson-border);
+  color: var(--accent-crimson);
+}
+
+.hud-btn--crimson-soft:hover:not(:disabled) {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--accent-crimson);
+}
+
+.hud-btn--amber-active {
+  background-color: var(--accent-amber-soft);
+  border-color: var(--accent-amber-border);
+  color: var(--accent-amber);
+}
+
+/* Mode Tab Switcher */
+.hud-tablist {
+  background-color: var(--bg-surface-muted);
+  border: 2px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-2xs);
+}
+
+.hud-tab {
+  min-height: var(--touch-min);
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: var(--text-ui-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-tactical),
+    color var(--motion-fast) var(--ease-tactical),
+    border-color var(--motion-fast) var(--ease-tactical);
+}
+
+.hud-tab:hover:not([aria-selected="true"]) {
+  background-color: var(--bg-surface-hover);
+  color: var(--text-primary);
+}
+
+.hud-tab[aria-selected="true"] {
+  background-color: var(--accent-crimson);
+  border-color: var(--accent-crimson-strong);
+  color: var(--text-on-crimson);
+}
+
+/* Text Input */
+.hud-input {
+  min-height: var(--touch-min);
+  background-color: var(--bg-surface-muted);
+  border: 2px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: var(--text-ui-sm);
+  transition:
+    border-color var(--motion-fast) var(--ease-tactical),
+    background-color var(--motion-fast) var(--ease-tactical);
+}
+
+.hud-input::placeholder {
+  color: var(--text-placeholder);
+}
+
+.hud-input:hover {
+  border-color: var(--border-strong);
+}
+
+.hud-input:focus {
+  border-color: var(--accent-cobalt);
+}
+
+/* ==========================================================================
+   Sudoku 9x9 Grid & Cell States (Redundant Color + Shape + Border Encoding)
+   ========================================================================== */
+
+.sudoku-grid-frame {
+  width: 100%;
+  max-width: var(--board-max-w);
+  background-color: var(--bg-surface);
+  border: 3px solid var(--border-grid-outer);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--panel-shadow);
+  overflow: hidden;
+  transition:
+    border-color var(--motion-ui) var(--ease-tactical),
+    background-color var(--motion-ui) var(--ease-tactical);
+}
+
+.grid-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-size: var(--text-digit);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  background-color: var(--bg-grid-cell);
+  color: var(--text-primary);
+  font-weight: 500;
+  border-right: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-tactical),
+    color var(--motion-fast) var(--ease-tactical),
+    box-shadow var(--motion-fast) var(--ease-tactical);
+}
+
+.grid-cell:hover {
+  background-color: var(--bg-grid-cell-hover);
+}
+
+.grid-cell--col-end {
+  border-right: none;
+}
+
+.grid-cell--row-end {
+  border-bottom: none;
+}
+
+.grid-cell--box-right {
+  border-right: 3px solid var(--border-subgrid);
+}
+
+.grid-cell--box-bottom {
+  border-bottom: 3px solid var(--border-subgrid);
+}
+
+.grid-cell--fixed {
+  background-color: var(--bg-grid-fixed);
+  color: var(--text-primary);
+  font-weight: 800;
+}
+
+.grid-cell--fixed:hover {
+  background-color: var(--bg-grid-fixed-hover);
+}
+
+.grid-cell--user {
+  color: var(--accent-cobalt);
+  font-weight: 700;
+}
+
+.grid-cell--ac3 {
+  background-color: var(--accent-emerald-soft);
+  color: var(--accent-emerald);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 2px var(--accent-emerald-border);
+}
+
+.grid-cell--backtrack {
+  background-color: var(--accent-violet-soft);
+  color: var(--accent-violet);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--accent-violet-border);
+}
+
+.grid-cell--conflict {
+  background-color: var(--accent-crimson-soft);
+  color: var(--accent-crimson);
+  font-weight: 800;
+  box-shadow: inset 0 0 0 2px var(--accent-crimson);
+}
+
+.grid-cell--peer.grid-cell--empty {
+  background-color: var(--bg-grid-peer);
+}
+
+.grid-cell--match:not(.grid-cell--conflict) {
+  background-color: var(--bg-grid-match);
+  box-shadow: inset 0 0 0 1px var(--accent-cobalt-border);
+}
+
+.grid-cell--unit-complete:not(.grid-cell--conflict):not(.grid-cell--selected) {
+  box-shadow: inset 0 0 0 1px var(--accent-emerald-border);
+}
+
+.grid-cell--selected {
+  background-color: var(--bg-grid-selected);
+  box-shadow: inset 0 0 0 3px var(--accent-cobalt);
+  z-index: var(--z-focus);
+}
+
+.grid-cell--selected.grid-cell--conflict {
+  background-color: var(--accent-crimson-soft);
+  box-shadow: inset 0 0 0 3px var(--accent-crimson);
+}
+
+/* Non-color cell corner indicators (colorblind-safe geometric shapes) */
+.cell-marker {
+  position: absolute;
+  pointer-events: none;
+}
+
+.cell-marker--fixed {
+  top: 0.25rem;
+  left: 0.25rem;
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 0.0625rem;
+  background-color: var(--text-muted);
+}
+
+.cell-marker--ac3 {
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 0.375rem;
+  height: 0.375rem;
+  transform: rotate(45deg);
+  background-color: var(--accent-emerald);
+}
+
+.cell-marker--backtrack {
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--accent-violet);
+}
+
+.cell-marker--conflict {
+  top: 0.2rem;
+  right: 0.2rem;
+  width: 0;
+  height: 0;
+  border-left: 0.25rem solid transparent;
+  border-right: 0.25rem solid transparent;
+  border-bottom: 0.45rem solid var(--accent-crimson);
+}
+
+.cell-hint {
+  color: var(--accent-amber);
+  font-style: italic;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   Number Pad, Domain Chips, Step Feed, & Playback Scrubber
+   ========================================================================== */
+
+.numpad-key {
+  min-height: var(--touch-pad);
+}
+
+.domain-chip {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  border-radius: var(--radius-sm);
+  border-width: 2px;
+  font-size: var(--text-ui-sm);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-tactical),
+    border-color var(--motion-fast) var(--ease-tactical),
+    color var(--motion-fast) var(--ease-tactical),
+    transform var(--motion-fast) var(--ease-tactical);
+}
+
+.domain-chip--available {
+  background-color: var(--accent-emerald-soft);
+  border-color: var(--accent-emerald-border);
+  border-style: solid;
+  color: var(--accent-emerald);
+}
+
+.domain-chip--available:hover:not(:disabled) {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--accent-emerald);
+  transform: translateY(-1px);
+}
+
+.domain-chip--pruned {
+  background-color: var(--accent-crimson-soft);
+  border-color: var(--accent-crimson);
+  border-style: dashed;
+  color: var(--accent-crimson);
+  text-decoration: line-through;
+}
+
+.domain-chip--eliminated {
+  background-color: var(--bg-surface-muted);
+  border-color: var(--border-subtle);
+  border-style: dotted;
+  color: var(--text-muted);
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+.domain-chip:disabled {
+  cursor: default;
+}
+
+.step-item {
+  min-height: var(--touch-min);
+  width: 100%;
+  text-align: left;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-subtle);
+  background-color: var(--bg-surface-muted);
+  color: var(--text-secondary);
+  font-size: var(--text-ui-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-tactical),
+    border-color var(--motion-fast) var(--ease-tactical),
+    color var(--motion-fast) var(--ease-tactical);
+}
+
+.step-item:hover {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--accent-cobalt);
+  color: var(--text-primary);
+}
+
+.step-item--active {
+  background-color: var(--accent-cobalt-soft);
+  border-color: var(--accent-cobalt-border);
+  color: var(--text-primary);
+}
+
+/* Status Pill Tones */
+.status-pill {
+  border-radius: var(--radius-pill);
+  border-width: 2px;
+  font-size: var(--text-ui-sm);
+  font-weight: 700;
+}
+
+.status-pill--emerald {
+  background-color: var(--accent-emerald-soft);
+  border-color: var(--accent-emerald-border);
+  color: var(--accent-emerald);
+}
+
+.status-pill--crimson {
+  background-color: var(--accent-crimson-soft);
+  border-color: var(--accent-crimson-border);
+  color: var(--accent-crimson);
+}
+
+.status-pill--cobalt {
+  background-color: var(--accent-cobalt-soft);
+  border-color: var(--accent-cobalt-border);
+  color: var(--accent-cobalt);
+}
+
+.status-pill--violet {
+  background-color: var(--accent-violet-soft);
+  border-color: var(--accent-violet-border);
+  color: var(--accent-violet);
+}
+
+.status-pill--neutral {
+  background-color: var(--bg-surface-muted);
+  border-color: var(--border-strong);
+  color: var(--text-secondary);
+}
+
+/* Cross-Browser Playback Scrubber */
+.hud-scrubber {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  min-height: var(--touch-min);
+  background: transparent;
+  cursor: pointer;
+}
+
+.hud-scrubber:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.hud-scrubber::-webkit-slider-runnable-track {
+  height: 0.45rem;
+  border-radius: var(--radius-pill);
+  background: transparent;
+}
+
+.hud-scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: -0.35rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-cobalt);
+  border: 2px solid var(--bg-surface);
+  transition: transform var(--motion-fast) var(--ease-tactical);
+}
+
+.hud-scrubber:hover:not(:disabled)::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+.hud-scrubber::-moz-range-track {
+  height: 0.45rem;
+  border-radius: var(--radius-pill);
+  background: transparent;
+}
+
+.hud-scrubber::-moz-range-thumb {
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-cobalt);
+  border: 2px solid var(--bg-surface);
+  transition: transform var(--motion-fast) var(--ease-tactical);
+}
+
+/* ==========================================================================
+   Smooth GPU-Composited Spider-Sense Animations (transform + opacity only)
+   Strictly <= 260ms, no shake, no layout/box-shadow flicker
+   ========================================================================== */
+
+@keyframes digit-enter {
+  0% {
+    opacity: 0.25;
+    transform: scale(0.86);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes spider-sense-ring {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@keyframes spider-complete-sheen {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@keyframes spider-prune-pop {
+  0% {
+    opacity: 1;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+}
+
+.animate-digit-enter {
+  animation: digit-enter var(--motion-fast) var(--ease-tactical) both;
+}
+
+.animate-spider-alert::after,
+.animate-spider-ac3::after,
+.animate-spider-complete::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: var(--radius-xs);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.animate-spider-alert::after {
+  border: 2px solid var(--accent-crimson);
+  animation: spider-sense-ring var(--motion-pulse) var(--ease-tactical) both;
+}
+
+.animate-spider-ac3::after {
+  border: 2px solid var(--accent-emerald);
+  animation: spider-sense-ring var(--motion-ui) var(--ease-tactical) both;
+}
+
+.animate-spider-complete::after {
+  background-color: var(--accent-emerald-soft);
+  border: 2px solid var(--accent-emerald);
+  animation: spider-complete-sheen var(--motion-pulse) var(--ease-tactical) both;
+}
+
+.animate-prune-flash {
+  animation: spider-prune-pop var(--motion-ui) var(--ease-tactical) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-digit-enter,
+  .animate-spider-alert::after,
+  .animate-spider-ac3::after,
+  .animate-spider-complete::after,
+  .animate-prune-flash,
+  .spider-emblem--alert::after,
+  .spider-emblem--solved::after {
+    animation: none !important;
+  }
+
+  .app-shell,
+  .hud-panel,
+  .hud-subpanel,
+  .hud-btn,
+  .hud-tab,
+  .hud-input,
+  .sudoku-grid-frame,
+  .grid-cell,
+  .domain-chip,
+  .step-item,
+  .hud-scrubber::-webkit-slider-thumb,
+  .hud-scrubber::-moz-range-thumb {
+    transition-duration: 0.01ms !important;
+    transform: none !important;
+  }
+}

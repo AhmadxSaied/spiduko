@@ -3,7 +3,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import Body, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-
+import uvicorn
 from Controller import SudokuController
 
 app = FastAPI(title="Lab-3 Sudoku CSP API")
@@ -90,3 +90,7 @@ def reset_game() -> Dict[str, Any]:
 @app.get("/api/game/state")
 def get_game_state() -> Dict[str, Any]:
     return controller.get_state()
+
+
+if __name__ == "__main__":
+    uvicorn.run("api:app", port=8000, log_level="info", reload=True)

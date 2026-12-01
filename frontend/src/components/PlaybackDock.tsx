@@ -41,70 +41,58 @@ export const PlaybackDock: React.FC<PlaybackDockProps> = ({
   onJumpEnd,
   onScrub,
   onCycleSpeed,
-  theme,
+  theme: _theme,
 }) => {
-  const isDark = theme === 'dark';
   const total = snapshots.length;
   const disabled = total === 0;
 
   const markers = useMemo(() => {
     if (total <= 1) return [];
     const stepStride = total > 160 ? Math.ceil(total / 160) : 1;
-    const list: { pct: number; color: string }[] = [];
+    const list: { pct: number; colorVar: string }[] = [];
     for (let i = 0; i < total; i += stepStride) {
       const s = snapshots[i].step;
-      let color = '';
+      let colorVar = '';
       if (s.startsWith('AC3') || s.includes('ac3')) {
-        color = 'bg-emerald-400/80';
+        colorVar = 'var(--accent-emerald)';
       } else if (s === 'Assignment') {
-        color = 'bg-violet-400/75';
+        colorVar = 'var(--accent-violet)';
       } else if (s === 'Backtrack' || s === 'Assignment Failed') {
-        color = 'bg-rose-500/85';
+        colorVar = 'var(--accent-crimson)';
       }
-      if (color) {
-        list.push({ pct: (i / (total - 1)) * 100, color });
+      if (colorVar) {
+        list.push({ pct: (i / (total - 1)) * 100, colorVar });
       }
     }
     return list;
   }, [snapshots, total]);
 
-  const badgeTone = disabled
-    ? isDark
-      ? 'bg-slate-800/70 text-slate-500 border-slate-800'
-      : 'bg-slate-100 text-slate-400 border-slate-200'
+  const badgeMeta = disabled
+    ? { pillClass: 'status-pill status-pill--neutral', glyph: '■' }
     : stepLabel === 'Backtrack' || stepLabel === 'Dead End'
-      ? 'bg-rose-500/15 text-rose-400 border-rose-500/35'
+      ? { pillClass: 'status-pill status-pill--crimson', glyph: '▲' }
       : stepLabel === 'AC3 Reduction' || stepLabel === 'Solved'
-        ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35'
+        ? {
+            pillClass: 'status-pill status-pill--emerald',
+            glyph: stepLabel === 'Solved' ? '✓' : '◆',
+          }
         : stepLabel === 'Assignment'
-          ? 'bg-violet-500/15 text-violet-400 border-violet-500/35'
-          : isDark
-            ? 'bg-slate-800 text-slate-300 border-slate-700'
-            : 'bg-slate-100 text-slate-700 border-slate-300';
-
-  const btnClass = isDark
-    ? 'p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-30'
-    : 'p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-35';
+          ? { pillClass: 'status-pill status-pill--violet', glyph: '●' }
+          : { pillClass: 'status-pill status-pill--neutral', glyph: '◆' };
 
   return (
-    <footer
-      className={`w-full max-w-[920px] rounded-2xl border px-4 py-3 backdrop-blur transition-colors ${
-        isDark
-          ? 'border-slate-800 bg-slate-900/90 shadow-xl shadow-black/40'
-          : 'border-slate-200 bg-white/95 shadow-lg shadow-slate-200/60'
-      }`}
-    >
+    <footer className="app-foreground hud-panel w-full max-w-[var(--layout-max-w)] px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* Transport Controls */}
-        <div className="flex items-center gap-1.5">
+        {/* Transport Controls (>=44x44px hit targets, 8px spacing) */}
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onJumpStart}
             disabled={disabled || currentIndex <= 0}
             aria-label="Jump to Start"
-            className={`${btnClass} disabled:pointer-events-none transition`}
+            className="hud-btn hud-btn--icon hud-focus inline-flex items-center justify-center"
           >
-            <SkipBack className="w-4 h-4" />
+            <SkipBack className="w-5 h-5" />
           </button>
 
           <button
@@ -112,9 +100,9 @@ export const PlaybackDock: React.FC<PlaybackDockProps> = ({
             onClick={onStepBack}
             disabled={disabled || currentIndex <= 0}
             aria-label="Step Back"
-            className={`${btnClass} disabled:pointer-events-none transition`}
+            className="hud-btn hud-btn--icon hud-focus inline-flex items-center justify-center"
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="w-5 h-5" />
           </button>
 
           <button
@@ -122,12 +110,12 @@ export const PlaybackDock: React.FC<PlaybackDockProps> = ({
             onClick={onTogglePlay}
             disabled={disabled}
             aria-label={isPlaying ? 'Pause' : 'Play'}
-            className="p-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-35 disabled:pointer-events-none text-slate-950 font-medium transition"
+            className="hud-btn hud-btn--icon hud-btn--crimson hud-focus inline-flex items-center justify-center"
           >
             {isPlaying ? (
-              <Pause className="w-4 h-4 fill-current" />
+              <Pause className="w-5 h-5 fill-current" />
             ) : (
-              <Play className="w-4 h-4 fill-current" />
+              <Play className="w-5 h-5 fill-current" />
             )}
           </button>
 
@@ -136,9 +124,9 @@ export const PlaybackDock: React.FC<PlaybackDockProps> = ({
             onClick={onStepForward}
             disabled={disabled || currentIndex >= total - 1}
             aria-label="Step Forward"
-            className={`${btnClass} disabled:pointer-events-none transition`}
+            className="hud-btn hud-btn--icon hud-focus inline-flex items-center justify-center"
           >
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="w-5 h-5" />
           </button>
 
           <button
@@ -146,21 +134,24 @@ export const PlaybackDock: React.FC<PlaybackDockProps> = ({
             onClick={onJumpEnd}
             disabled={disabled || currentIndex >= total - 1}
             aria-label="Jump to End"
-            className={`${btnClass} disabled:pointer-events-none transition`}
+            className="hud-btn hud-btn--icon hud-focus inline-flex items-center justify-center"
           >
-            <SkipForward className="w-4 h-4" />
+            <SkipForward className="w-5 h-5" />
           </button>
         </div>
 
         {/* Scrub Bar with Color-Coded Markers */}
-        <div className="flex-1 min-w-[180px] flex flex-col gap-1.5">
-          <div className="relative flex items-center">
-            <div className="absolute inset-x-0 h-1.5 rounded-full overflow-hidden pointer-events-none">
+        <div className="flex-1 min-w-[12rem] min-h-[var(--touch-min)] flex items-center">
+          <div className="relative w-full flex items-center">
+            <div
+              className="absolute inset-x-0 h-2 rounded-full overflow-hidden pointer-events-none"
+              style={{ backgroundColor: 'var(--slider-track)' }}
+            >
               {markers.map((m, idx) => (
                 <span
                   key={idx}
-                  style={{ left: `${m.pct}%` }}
-                  className={`absolute top-0 bottom-0 w-0.5 ${m.color}`}
+                  style={{ left: `${m.pct}%`, backgroundColor: m.colorVar }}
+                  className="absolute top-0 bottom-0 w-0.5"
                 />
               ))}
             </div>
@@ -172,7 +163,7 @@ export const PlaybackDock: React.FC<PlaybackDockProps> = ({
               disabled={disabled}
               onChange={(e) => onScrub(Number(e.target.value))}
               aria-label="Playback Timeline"
-              className="relative z-10 w-full accent-sky-400 cursor-pointer disabled:cursor-not-allowed h-1.5 bg-transparent rounded-lg"
+              className="hud-scrubber hud-focus relative z-10"
             />
           </div>
         </div>
@@ -180,22 +171,20 @@ export const PlaybackDock: React.FC<PlaybackDockProps> = ({
         {/* Step Badge + Speed */}
         <div className="flex items-center gap-2">
           <div
-            className={`px-2.5 py-1 rounded-full border text-xs font-medium tracking-tight ${badgeTone}`}
+            className={`${badgeMeta.pillClass} min-h-[var(--touch-min)] inline-flex items-center gap-1.5 px-3.5 tabular-nums tracking-tight`}
           >
-            {disabled
-              ? 'Idle'
-              : `${currentIndex + 1} / ${total} • ${stepLabel}`}
+            <span aria-hidden="true">{badgeMeta.glyph}</span>
+            <span>
+              {disabled ? 'Idle' : `${currentIndex + 1} / ${total} • ${stepLabel}`}
+            </span>
           </div>
 
           <button
             type="button"
             disabled={disabled}
             onClick={onCycleSpeed}
-            className={`px-2.5 py-1.5 rounded-xl border text-xs font-mono font-semibold transition min-w-[46px] ${
-              isDark
-                ? 'bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-200 disabled:opacity-35'
-                : 'bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-700 disabled:opacity-35'
-            } disabled:pointer-events-none`}
+            aria-label={`Playback speed ${speed}x`}
+            className="hud-btn hud-btn--muted hud-focus min-w-[3.5rem] px-3 font-mono font-bold tabular-nums"
           >
             {speed}x
           </button>

@@ -1,0 +1,170 @@
+/* ==========================================================================
+   Spider-Man 2099 Design Tokens — Midnight Suit (Dark) & White Suit (Light)
+   ========================================================================== */
+
+:root {
+  /* Safe-zone & spacing scale */
+  --safe-zone-pad: clamp(1rem, 3vw, 2.25rem);
+  --space-2xs: 0.25rem;
+  --space-xs: 0.5rem;
+  --space-sm: 0.75rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+
+  /* Responsive layout proportions */
+  --layout-max-w: 64rem;
+  --board-max-w: 34rem;
+  --inspector-w: 24rem;
+
+  /* Radii & borders */
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-pill: 9999px;
+
+  /* Touch targets & typography floor (validations.md: >= 44px target, >= 14px text) */
+  --touch-min: 2.75rem;
+  --touch-pad: 3rem;
+  --text-ui-sm: 0.875rem;
+  --text-ui-base: 1rem;
+  --text-ui-lg: 1.125rem;
+  --text-kpi: 1.5rem;
+  --text-digit: clamp(1.375rem, 2.5vw, 1.75rem);
+
+  /* Smooth GPU-friendly motion curves & timings (< 300ms per validations.md) */
+  --ease-tactical: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-fast: 160ms;
+  --motion-ui: 220ms;
+  --motion-pulse: 260ms;
+
+  /* Z-index layering scale */
+  --z-base: 1;
+  --z-focus: 2;
+  --z-elevated: 100;
+}
+
+/* Midnight 2099 Suit (Dark Theme — Default) */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-canvas: #070b14;
+  --bg-surface: #0d1526;
+  --bg-surface-elevated: #16223c;
+  --bg-surface-hover: #1b2a4a;
+  --bg-surface-muted: #09101f;
+
+  --bg-grid-cell: #0b1222;
+  --bg-grid-cell-hover: #14213b;
+  --bg-grid-fixed: #15233f;
+  --bg-grid-fixed-hover: #1c2e52;
+  --bg-grid-peer: #101b32;
+  --bg-grid-match: rgba(56, 189, 248, 0.22);
+  --bg-grid-selected: rgba(56, 189, 248, 0.28);
+
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-placeholder: #64748b;
+  --text-on-crimson: #ffffff;
+  --text-on-cobalt: #04101c;
+
+  --accent-crimson: #f43f5e;
+  --accent-crimson-hover: #fb5a75;
+  --accent-crimson-strong: #e11d48;
+  --accent-crimson-soft: rgba(244, 63, 94, 0.18);
+  --accent-crimson-border: rgba(244, 63, 94, 0.62);
+
+  --accent-cobalt: #38bdf8;
+  --accent-cobalt-hover: #60ccf9;
+  --accent-cobalt-strong: #0284c7;
+  --accent-cobalt-soft: rgba(56, 189, 248, 0.16);
+  --accent-cobalt-border: rgba(56, 189, 248, 0.6);
+
+  --accent-emerald: #34d399;
+  --accent-emerald-soft: rgba(52, 211, 153, 0.16);
+  --accent-emerald-border: rgba(52, 211, 153, 0.58);
+
+  --accent-violet: #a78bfa;
+  --accent-violet-soft: rgba(167, 139, 250, 0.18);
+  --accent-violet-border: rgba(167, 139, 250, 0.58);
+
+  --accent-amber: #fbbf24;
+  --accent-amber-soft: rgba(251, 191, 36, 0.18);
+  --accent-amber-border: rgba(251, 191, 36, 0.6);
+
+  --border-subtle: #1e2d48;
+  --border-strong: #364b70;
+  --border-subgrid: #38bdf8;
+  --border-grid-outer: #f43f5e;
+
+  --focus-ring: #38bdf8;
+  --hud-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  --panel-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  --slider-track: #17233b;
+  --web-stroke: rgba(56, 189, 248, 0.25);
+  --spider-silhouette: rgba(244, 63, 94, 0.38);
+}
+
+/* Miles Morales Suit (Obsidian Ink + Suit Crimson + Venom-Strike Cyan) */
+[data-theme="light"] {
+  color-scheme: dark;
+
+  --bg-canvas: #09090b;
+  --bg-surface: #121217;
+  --bg-surface-elevated: #1b1b23;
+  --bg-surface-hover: #24242f;
+  --bg-surface-muted: #0e0e13;
+
+  --bg-grid-cell: #101015;
+  --bg-grid-cell-hover: #1d1d26;
+  --bg-grid-fixed: #1c1c24;
+  --bg-grid-fixed-hover: #272733;
+  --bg-grid-peer: #171720;
+  --bg-grid-match: rgba(34, 211, 238, 0.2);
+  --bg-grid-selected: rgba(239, 68, 68, 0.24);
+
+  --text-primary: #fafafa;
+  --text-secondary: #d4d4d8;
+  --text-muted: #a1a1aa;
+  --text-placeholder: #71717a;
+  --text-on-crimson: #ffffff;
+  --text-on-cobalt: #09090b;
+
+  --accent-crimson: #dc2626;
+  --accent-crimson-hover: #ef4444;
+  --accent-crimson-strong: #b91c1c;
+  --accent-crimson-soft: rgba(239, 68, 68, 0.18);
+  --accent-crimson-border: rgba(248, 113, 113, 0.65);
+
+  --accent-cobalt: #22d3ee;
+  --accent-cobalt-hover: #67e8f9;
+  --accent-cobalt-strong: #0891b2;
+  --accent-cobalt-soft: rgba(34, 211, 238, 0.15);
+  --accent-cobalt-border: rgba(34, 211, 238, 0.58);
+
+  --accent-emerald: #34d399;
+  --accent-emerald-soft: rgba(52, 211, 153, 0.16);
+  --accent-emerald-border: rgba(52, 211, 153, 0.58);
+
+  --accent-violet: #c084fc;
+  --accent-violet-soft: rgba(192, 132, 252, 0.16);
+  --accent-violet-border: rgba(192, 132, 252, 0.58);
+
+  --accent-amber: #facc15;
+  --accent-amber-soft: rgba(250, 204, 21, 0.16);
+  --accent-amber-border: rgba(250, 204, 21, 0.6);
+
+  --border-subtle: #272732;
+  --border-strong: #3f3f4e;
+  --border-subgrid: #e4e4e7;
+  --border-grid-outer: #dc2626;
+
+  --focus-ring: #22d3ee;
+  --hud-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  --panel-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  --slider-track: #24242f;
+  --web-stroke: rgba(239, 68, 68, 0.27);
+  --spider-silhouette: rgba(239, 68, 68, 0.44);
+}

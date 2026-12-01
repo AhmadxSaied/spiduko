@@ -1,1 +1,1 @@
-{"root":["./src/app.tsx","./src/api.ts","./src/main.tsx","./src/types.ts","./src/components/inspectorpanel.tsx","./src/components/numberpad.tsx","./src/components/playbackdock.tsx","./src/components/sudokugrid.tsx"],"version":"5.9.3"}
+{"root":["./src/App.tsx","./src/api.ts","./src/main.tsx","./src/types.ts","./src/components/InspectorPanel.tsx","./src/components/NumberPad.tsx","./src/components/PlaybackDock.tsx","./src/components/SpiderWebBackdrop.tsx","./src/components/SudokuGrid.tsx"],"version":"5.9.3"}
