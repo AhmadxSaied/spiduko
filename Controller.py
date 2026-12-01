@@ -1,66 +1,147 @@
-from typing import Dict, Tuple, List
+import copy
+from enum import Enum
+from typing import Dict, List, Any, Optional
+from model import SudokoBoard
+from engine import Engine
+from checks import check
 
 
-class SudokoBoard:
-    variables: List[Tuple[int, int]]
-    domains: Dict[Tuple[int, int], List[int]]
-    neighbours: Dict[Tuple[int, int], List[Tuple[int, int]]]
-    board: List[List[int]]
+class GameMode(str, Enum):
+    AI_GENERATE = "ai_generate"
+    USER_INPUT = "user_input"
+    INTERACTIVE = "interactive"
 
-    def __init__(self, board: List[List[int]] | None = None):
-        self.variables = self.initialize_variables()
-        self.domains = self.initialize_domains()
-        if board is None:
-            self.board = self.initialize_board()
-        else:
-            if self.is_solvable(board):
-                self.board = board
-            else:
-                raise Exception("Sudoko board isnt solvable")
-        self.neighbours = self.initialize_neighbours()
 
-    def initialize_variables(self) -> List[Tuple[int, int]]:
-        variables = [(i, j) for i in range(9) for j in range(9)]
-        return variables
+class SudokuController:
+    board_model: Optional[SudokoBoard]
+    initial_board: List[List[int]]
+    engine: Engine
+    mode: GameMode
 
-    def initialize_domains(self) -> Dict[Tuple[int, int], List[int]]:
-        domains = {i: [v for v in range(1, 10)] for i in self.variables}
-        return domains
+    def __init__(self) -> None:
+        self.engine = Engine()
+        self.board_model = None
+        self.initial_board = []
+        self.mode = GameMode.AI_GENERATE
 
-    def initialize_board(self) -> List[List[int]]:
-        # TODO
-        # run sudoko solving algorithm and remove random elements
-        return []
+    def start_generated_game(self) -> Dict[str, Any]:
+        self.mode = GameMode.AI_GENERATE
+        self.board_model = SudokoBoard()
+        self.initial_board = copy.deepcopy(self.board_model.board)
+        return {"ok": True, **self.get_state()}
 
-    def is_solvable(self, board: List[List[int]]):
-        return False
+    def load_custom_board(self, raw_board: List[List[int]]) -> Dict[str, Any]:
+        try:
+            self.board_model = SudokoBoard(copy.deepcopy(raw_board))
+            self.initial_board = copy.deepcopy(self.board_model.board)
+            self.mode = GameMode.USER_INPUT
+            return {"ok": True, **self.get_state()}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
 
-    def initialize_neighbours(self) -> Dict[Tuple[int, int], List[Tuple[int, int]]]:
-        neighbours: Dict[Tuple[int, int], List[Tuple[int, int]]] = {}
+    def solve_with_ai(self) -> Dict[str, Any]:
+        if self.board_model is None:
+            return {"ok": False, "error": "No board initialized."}
+        self.board_model.board = copy.deepcopy(self.initial_board)
+        self.board_model.domains = self.board_model.initialize_domains()
+        solved = self.engine.solve(self.board_model)
+        if not solved:
+            return {
+                "ok": False,
+                "error": "This state is not solvable.",
+                "snapshots": self.engine.snapshots,
+            }
+        return {
+            "ok": True,
+            "solved_board": copy.deepcopy(self.board_model.board),
+            "snapshots": self.engine.snapshots,
+        }
 
-        for cell in self.variables:
-            row: int = cell[0]
-            col: int = cell[1]
+    def start_interactive_game(self, raw_board: Optional[List[List[int]]] = None) -> Dict[str, Any]:
+        result = (
+            self.start_generated_game()
+            if raw_board is None
+            else self.load_custom_board(raw_board)
+        )
+        if result.get("ok"):
+            self.mode = GameMode.INTERACTIVE
+            result["mode"] = self.mode.value
+        return result
 
-            start_row: int = int(row / 3) * 3
-            start_col: int = int(col / 3) * 3
+    def make_user_move(self, row: int, col: int, value: int) -> Dict[str, Any]:
+        if self.board_model is None:
+            return {"ok": False, "error": "There is no active board."}
 
-            row_neighbours: List[Tuple[int, int]] = []
-            for c in range(9):
-                if c != col:
-                    row_neighbours.append((row, c))
+        if value == 0:
+            self.board_model.board[row][col] = 0
+            self.board_model.domains = self.board_model.initialize_domains()
+            self.engine.ac3(self.board_model)
+            still_solvable = self.board_model.is_solvable(self.board_model.board)
+            return {
+                "ok": True,
+                "valid_rules": True,
+                "solvable": still_solvable,
+                "completed": False,
+                "message": f"Cleared cell ({row}, {col}).",
+                **self.get_state(),
+            }
 
-            col_neighbours: List[Tuple[int, int]] = []
-            for r in range(9):
-                if r != row:
-                    col_neighbours.append((r, col))
+        prev_val = self.board_model.board[row][col]
+        self.board_model.board[row][col] = value
+        violates_rules = not check(row, col, self.board_model.board)
+        if violates_rules:
+            self.board_model.board[row][col] = prev_val
+            return {
+                "ok": False,
+                "valid_rules": False,
+                "solvable": False,
+                "completed": False,
+                "message": f"Value {value} at ({row}, {col}) violates Sudoku row/column/box constraints.",
+                **self.get_state(),
+            }
 
-            square_neighbours: List[Tuple[int, int]] = []
-            for r in range(start_row, start_row + 3):
-                for c in range(start_col, start_col + 3):
-                    if r != row and c != col:
-                        square_neighbours.append((r, c))
+        self.board_model.domains = self.board_model.initialize_domains()
+        ac3_consistent = self.engine.ac3(self.board_model)
+        still_solvable = ac3_consistent and self.board_model.is_solvable(self.board_model.board)
+        completed = still_solvable and all(
+            self.board_model.board[r][c] != 0 for r in range(9) for c in range(9)
+        )
 
-            neighbours[cell] = row_neighbours + col_neighbours + square_neighbours
+        return {
+            "ok": True,
+            "valid_rules": True,
+            "solvable": still_solvable,
+            "completed": completed,
+            "message": (
+                "Puzzle solved!"
+                if completed
+                else ("Valid move." if still_solvable else "Puzzle is unsolvable.")
+            ),
+            **self.get_state(),
+        }
 
-        return neighbours
+    def reset_board(self) -> Dict[str, Any]:
+        if self.board_model is None:
+            return {"ok": False, "error": "No board to reset."}
+
+        self.board_model.board = copy.deepcopy(self.initial_board)
+        self.board_model.domains = self.board_model.initialize_domains()
+        return {"ok": True, **self.get_state()}
+
+    def get_state(self) -> Dict[str, Any]:
+        if self.board_model is None:
+            return {
+                "mode": self.mode.value,
+                "board": [],
+                "initial_board": [],
+                "domains": {},
+            }
+
+        return {
+            "mode": self.mode.value,
+            "board": copy.deepcopy(self.board_model.board),
+            "initial_board": copy.deepcopy(self.initial_board),
+            "domains": {
+                f"{r},{c}": vals[:] for (r, c), vals in self.board_model.domains.items()
+            },
+        }
