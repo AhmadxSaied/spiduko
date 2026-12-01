@@ -1,30 +1,26 @@
 import React, { useCallback } from 'react';
-import type { Board, CellVisualKind, DomainsMap, ThemeMode } from '../types';
+import type { Board, CellVisualKind, ThemeMode } from '../types';
 
 interface SudokuGridProps {
   board: Board;
-  domains: DomainsMap;
-  prunedDomains: DomainsMap;
+  solutionBoard: Board | null;
+  showSolution: boolean;
   selected: [number, number] | null;
   onSelect: (pos: [number, number]) => void;
   onCellInput: (row: number, col: number, value: number) => void;
   getCellKind: (row: number, col: number) => CellVisualKind;
-  showCandidates: boolean;
   isCellLocked: (row: number, col: number) => boolean;
   theme: ThemeMode;
 }
 
-const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-
 export const SudokuGrid: React.FC<SudokuGridProps> = ({
   board,
-  domains,
-  prunedDomains,
+  solutionBoard,
+  showSolution,
   selected,
   onSelect,
   onCellInput,
   getCellKind,
-  showCandidates,
   isCellLocked,
   theme,
 }) => {
@@ -103,9 +99,8 @@ export const SudokuGrid: React.FC<SudokuGridProps> = ({
               !isSelected && selectedVal !== 0 && val === selectedVal;
 
             const kind = getCellKind(r, c);
-            const key = `${r},${c}`;
-            const cellDomain = domains[key] ?? [];
-            const newlyPruned = prunedDomains[key] ?? [];
+            const solutionVal = solutionBoard?.[r]?.[c] ?? 0;
+            const showHintVal = val === 0 && showSolution && solutionVal !== 0;
 
             const borderRight =
               c === 8
@@ -170,13 +165,6 @@ export const SudokuGrid: React.FC<SudokuGridProps> = ({
               highlightClasses = isDark ? 'brightness-110' : 'brightness-95';
             }
 
-            // Only show candidate micro-grid when pruned (< 9) or when digits were just pruned
-            const shouldRenderMicroGrid =
-              val === 0 &&
-              showCandidates &&
-              ((cellDomain.length > 0 && cellDomain.length < 9) ||
-                newlyPruned.length > 0);
-
             return (
               <button
                 key={`${r}-${c}`}
@@ -186,29 +174,16 @@ export const SudokuGrid: React.FC<SudokuGridProps> = ({
               >
                 {val !== 0 ? (
                   <span>{val}</span>
-                ) : shouldRenderMicroGrid ? (
-                  <div className="grid grid-cols-3 grid-rows-3 w-full h-full p-0.5 sm:p-1 pointer-events-none">
-                    {DIGITS.map((d) => {
-                      const isActive = cellDomain.includes(d);
-                      const isNewlyPruned = newlyPruned.includes(d);
-                      return (
-                        <span
-                          key={d}
-                          className={`flex items-center justify-center text-[10px] sm:text-[11px] leading-none font-medium ${
-                            isNewlyPruned
-                              ? 'text-rose-400 line-through font-bold animate-prune-flash'
-                              : isActive
-                                ? isDark
-                                  ? 'text-slate-300'
-                                  : 'text-slate-600'
-                                : 'text-transparent'
-                          }`}
-                        >
-                          {d}
-                        </span>
-                      );
-                    })}
-                  </div>
+                ) : showHintVal ? (
+                  <span
+                    className={
+                      isDark
+                        ? 'text-amber-400/85 font-medium italic'
+                        : 'text-amber-600/90 font-medium italic'
+                    }
+                  >
+                    {solutionVal}
+                  </span>
                 ) : null}
               </button>
             );

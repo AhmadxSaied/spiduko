@@ -92,8 +92,9 @@ export default function App() {
   const [board, setBoard] = useState<Board>(createEmptyBoard);
   const [initialBoard, setInitialBoard] = useState<Board>(createEmptyBoard);
   const [domains, setDomains] = useState<DomainsMap>({});
+  const [solutionBoard, setSolutionBoard] = useState<Board | null>(null);
   const [selected, setSelected] = useState<[number, number] | null>([0, 0]);
-  const [showCandidates, setShowCandidates] = useState<boolean>(false);
+  const [showSolution, setShowSolution] = useState<boolean>(false);
   const [busy, setBusy] = useState<boolean>(false);
 
   // Undo / Redo stacks for Custom Board & Play Live
@@ -141,6 +142,11 @@ export default function App() {
     setSnapIndex(0);
     setSolveSucceeded(false);
     setSolveTimeMs(null);
+  }, []);
+
+  const resetSolutionPreview = useCallback(() => {
+    setSolutionBoard(null);
+    setShowSolution(false);
   }, []);
 
   const clearHistory = useCallback(() => {
@@ -311,6 +317,7 @@ export default function App() {
     setMode(nextMode);
     clearPlayback();
     clearHistory();
+    resetSolutionPreview();
     setLiveStatus({ label: 'Ready', tone: 'slate' });
     setConflictCell(null);
     setBusy(true);
@@ -335,6 +342,7 @@ export default function App() {
   const handleNewPuzzle = async () => {
     clearPlayback();
     clearHistory();
+    resetSolutionPreview();
     setLiveStatus({ label: 'Ready', tone: 'slate' });
     setConflictCell(null);
     setBusy(true);
@@ -371,11 +379,56 @@ export default function App() {
 
       const snaps = res.snapshots ?? [];
       setSolveSucceeded(Boolean(res.ok));
+      if (res.ok && res.solved_board) {
+        setSolutionBoard(res.solved_board);
+      }
       if (snaps.length > 0) {
         setSnapshots(snaps);
         setSnapIndex(0);
         setIsPlaying(true);
       } else if (!res.ok) {
+        setLiveStatus({ label: 'Unsolvable', tone: 'rose' });
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleToggleShowSolution = async () => {
+    if (showSolution) {
+      setShowSolution(false);
+      return;
+    }
+    if (solutionBoard) {
+      setShowSolution(true);
+      return;
+    }
+    setBusy(true);
+    try {
+      if (mode === 'custom') {
+        const loaded = await loadCustomBoard(board);
+        if (!loaded.ok) {
+          setLiveStatus({ label: 'Conflict', tone: 'rose' });
+          return;
+        }
+      }
+      const res = await solveWithAi();
+      if (res.ok && res.solved_board) {
+        setSolutionBoard(res.solved_board);
+        setShowSolution(true);
+        // Restore backend board state so Play Live / Solve AI stays in sync
+        await resetBoard();
+        if (mode === 'play_live') {
+          for (let r = 0; r < 9; r++) {
+            for (let c = 0; c < 9; c++) {
+              const val = board[r]?.[c] ?? 0;
+              if (val !== 0 && val !== (initialBoard[r]?.[c] ?? 0)) {
+                await makeUserMove(r, c, val);
+              }
+            }
+          }
+        }
+      } else {
         setLiveStatus({ label: 'Unsolvable', tone: 'rose' });
       }
     } finally {
@@ -407,6 +460,7 @@ export default function App() {
   const handleClearCustom = () => {
     clearPlayback();
     clearHistory();
+    resetSolutionPreview();
     setLiveStatus({ label: 'Ready', tone: 'slate' });
     setConflictCell(null);
     const empty = createEmptyBoard();
@@ -420,6 +474,7 @@ export default function App() {
     if (!parsed) return;
     clearPlayback();
     clearHistory();
+    resetSolutionPreview();
     setLiveStatus({ label: 'Ready', tone: 'slate' });
     setConflictCell(null);
     setBoard(parsed);
@@ -443,6 +498,7 @@ export default function App() {
 
       if (mode === 'custom') {
         if (board[row][col] === value) return;
+        resetSolutionPreview();
         setUndoStack((u) => [...u, cloneBoard(board)]);
         setRedoStack([]);
         setLiveStatus({ label: 'Ready', tone: 'slate' });
@@ -657,23 +713,24 @@ export default function App() {
           </button>
         </nav>
 
-        {/* Right Header Controls: Candidates + Theme */}
+        {/* Right Header Controls: Show Solution + Theme */}
         <div className="flex items-center gap-2">
           <button
             type="button"
             role="switch"
-            aria-checked={showCandidates}
-            onClick={() => setShowCandidates((v) => !v)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium transition ${
-              showCandidates
-                ? 'bg-sky-500/15 border-sky-500/40 text-sky-400'
+            disabled={busy}
+            aria-checked={showSolution}
+            onClick={handleToggleShowSolution}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium transition disabled:opacity-50 ${
+              showSolution
+                ? 'bg-amber-500/15 border-amber-500/40 text-amber-400'
                 : isDark
                   ? 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
                   : 'bg-slate-100 border-slate-200 text-slate-600 hover:text-slate-900'
             }`}
           >
             <Eye className="w-3.5 h-3.5" />
-            <span>Candidates</span>
+            <span>Show Solution</span>
           </button>
 
           <button
@@ -813,13 +870,12 @@ export default function App() {
           {/* 540x540 9x9 Sudoku Grid */}
           <SudokuGrid
             board={displayBoard}
-            domains={displayDomains}
-            prunedDomains={prunedDomains}
+            solutionBoard={solutionBoard}
+            showSolution={showSolution}
             selected={selected}
             onSelect={setSelected}
             onCellInput={handleCellInput}
             getCellKind={getCellKind}
-            showCandidates={showCandidates}
             isCellLocked={isCellLocked}
             theme={theme}
           />
