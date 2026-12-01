@@ -1,6 +1,6 @@
 from typing import Dict, Tuple, List
 import random
-from engine import check
+from checks import check
 import copy
 
 
@@ -12,7 +12,6 @@ class SudokoBoard:
 
     def __init__(self, board: List[List[int]] | None = None):
         self.variables = self.initialize_variables()
-        self.domains = self.initialize_domains()
         if board is None:
             self.board = self.initialize_board()
         else:
@@ -20,6 +19,7 @@ class SudokoBoard:
                 self.board = board
             else:
                 raise Exception("Sudoko board isnt solvable")
+        self.domains = self.initialize_domains()
         self.neighbours = self.initialize_neighbours()
 
     def initialize_variables(self) -> List[Tuple[int, int]]:
@@ -28,6 +28,10 @@ class SudokoBoard:
 
     def initialize_domains(self) -> Dict[Tuple[int, int], List[int]]:
         domains = {i: [v for v in range(1, 10)] for i in self.variables}
+        for row in range(len(self.board)):
+            for col in range(len(self.board[0])):
+                if self.board[row][col] != 0:
+                    domains[(row, col)] = [self.board[row][col]]
         return domains
 
     def initialize_board(self) -> List[List[int]]:
@@ -37,6 +41,12 @@ class SudokoBoard:
         start_col: int = 0
         self.board = [[0 for _ in range(9)] for _ in range(9)]
         self.__recurse(start_row, start_col, self.board)
+
+        for row in range(len(self.board)):
+            for col in range(len(self.board[0])):
+                coin_flip = random.random()
+                if coin_flip > 0.3:
+                    self.board[row][col] = 0
         return self.board
 
     def is_solvable(self, board: List[List[int]]):
