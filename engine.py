@@ -118,7 +118,7 @@ class Engine:
 
         for value_xi in domains[xi][:]:
             if value_xi in domains[xj] and len(domains[xj]) == 1:
-                domains[xi].pop(value_xi)
+                domains[xi].remove(value_xi)
                 revised = True
         return revised
 
