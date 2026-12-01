@@ -83,13 +83,31 @@ class Engine:
                     return True
         return False
 
-    # TODO
     def ac3(
         self, sudoko_board: SudokoBoard, affected_cell: Tuple[int, int] | None = None
     ) -> bool:
-        return False
 
-    # TODO
+        queue = []
+        if affected_cell is None:
+            for variable in sudoko_board.variables:
+                for neighbor in sudoko_board.neighbours[variable]:
+                    queue.append((variable, neighbor))
+        else:
+            for neighbor in sudoko_board.neighbours[affected_cell]:
+                queue.append((affected_cell, neighbor))
+                queue.append((neighbor, affected_cell))
+        while not len(queue) == 0:
+            current_arc: Tuple[Tuple[int, int], Tuple[int, int]] = queue.pop(0)
+            xi: Tuple[int, int] = current_arc[0]
+            xj: Tuple[int, int] = current_arc[1]
+            if self.revise(xi = xi, xj = xj, domains = sudoko_board.domains):
+                if len(sudoko_board.domains[xi]) == 0:
+                    return False
+                for neighbor in sudoko_board.neighbours[xi]:
+                    if neighbor != xj and (neighbor, xi) not in queue:
+                        queue.append((neighbor, xi))
+        return True
+
     def revise(
         self,
         xi: Tuple[int, int],
