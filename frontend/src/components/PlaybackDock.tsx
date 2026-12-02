@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import type { Snapshot, ThemeMode } from '../types';
 
-export const PLAYBACK_SPEEDS = [0.5, 1, 2, 5] as const;
+export const PLAYBACK_SPEEDS = [0.5, 1, 2, 5, 10, 20, 50, 100] as const;
 export type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number];
 
 interface PlaybackDockProps {
@@ -71,10 +71,17 @@ export const PlaybackDock: React.FC<PlaybackDockProps> = ({
     ? { pillClass: 'status-pill status-pill--neutral', glyph: '■' }
     : stepLabel === 'Backtrack' || stepLabel === 'Dead End'
       ? { pillClass: 'status-pill status-pill--crimson', glyph: '▲' }
-      : stepLabel === 'AC3 Reduction' || stepLabel === 'Solved'
+      : stepLabel === 'AC3 Reduction' ||
+          stepLabel === 'AC3 Elimination' ||
+          stepLabel === 'Solved'
         ? {
             pillClass: 'status-pill status-pill--emerald',
-            glyph: stepLabel === 'Solved' ? '✓' : '◆',
+            glyph:
+              stepLabel === 'Solved'
+                ? '✓'
+                : stepLabel === 'AC3 Elimination'
+                  ? '⊘'
+                  : '◆',
           }
         : stepLabel === 'Assignment'
           ? { pillClass: 'status-pill status-pill--violet', glyph: '●' }

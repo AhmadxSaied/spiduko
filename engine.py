@@ -16,6 +16,7 @@ class Engine:
 
     def solve(self, sudoko_board: SudokoBoard) -> bool:
         self.snapshots.clear()
+        self.__take_snapshot("Initial state", sudoko_board)
         if not self.ac3(sudoko_board):
             return False
         self.__take_snapshot("Inital state after ac3 domain reduction", sudoko_board)
@@ -75,7 +76,7 @@ class Engine:
             current_arc: Tuple[Tuple[int, int], Tuple[int, int]] = queue.pop(0)
             xi: Tuple[int, int] = current_arc[0]
             xj: Tuple[int, int] = current_arc[1]
-            if self.revise(xi = xi, xj = xj, domains = sudoko_board.domains):
+            if self.revise(xi = xi, xj = xj, domains = sudoko_board.domains, sudoko_board=sudoko_board):
                 if len(sudoko_board.domains[xi]) == 0:
                     return False
                 for neighbor in sudoko_board.neighbours[xi]:
@@ -88,6 +89,7 @@ class Engine:
         xi: Tuple[int, int],
         xj: Tuple[int, int],
         domains: Dict[Tuple[int, int], List[int]],
+        sudoko_board: SudokoBoard | None = None,
     ) -> bool:
         revised: bool = False
 
@@ -95,6 +97,11 @@ class Engine:
             if value_xi in domains[xj] and len(domains[xj]) == 1:
                 domains[xi].remove(value_xi)
                 revised = True
+                if sudoko_board is not None:
+                    self.__take_snapshot(
+                        f"AC3 eliminated {value_xi} from ({xi[0]}, {xi[1]})",
+                        sudoko_board,
+                    )
         return revised
 
     def __take_snapshot(self, step: str, sudoko_board: SudokoBoard):

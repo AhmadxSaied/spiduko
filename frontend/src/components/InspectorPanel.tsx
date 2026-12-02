@@ -31,6 +31,14 @@ function formatHistoryEvent(
   toneClass: string;
 } {
   const step = snap.step;
+  const elimMatch = /AC3 eliminated (\d+) from \((\d+), (\d+)\)/.exec(step);
+  if (elimMatch) {
+    return {
+      label: `Elim (${Number(elimMatch[2]) + 1},${Number(elimMatch[3]) + 1}) ≠ ${elimMatch[1]}`,
+      marker: '⊘',
+      toneClass: 'text-[var(--accent-emerald)]',
+    };
+  }
   const ac3Match = /AC3 reduced cell x = (\d+), y = (\d+) with the value: (\d+)/.exec(
     step
   );

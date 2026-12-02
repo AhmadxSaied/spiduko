@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Board, CellVisualKind, ThemeMode } from '../types';
+import type { Board, CellVisualKind, DomainsMap, ThemeMode } from '../types';
 
 interface SudokuGridProps {
   board: Board;
+  domains: DomainsMap;
+  prunedDomains: DomainsMap;
   solutionBoard: Board | null;
   showSolution: boolean;
   selected: [number, number] | null;
@@ -25,6 +27,8 @@ function hasCompleteSet(values: number[]): boolean {
 
 export const SudokuGrid: React.FC<SudokuGridProps> = ({
   board,
+  domains,
+  prunedDomains,
   solutionBoard,
   showSolution,
   selected,
@@ -180,6 +184,9 @@ export const SudokuGrid: React.FC<SudokuGridProps> = ({
             const locked = isCellLocked(r, c);
             const solutionVal = solutionBoard?.[r]?.[c] ?? 0;
             const showHintVal = val === 0 && showSolution && solutionVal !== 0;
+            const cellKey = `${r},${c}`;
+            const cellDomain = domains[cellKey];
+            const cellPruned = prunedDomains[cellKey] ?? [];
 
             const rowKey = `r-${r}`;
             const colKey = `c-${c}`;
@@ -218,6 +225,8 @@ export const SudokuGrid: React.FC<SudokuGridProps> = ({
             if (isUnitComplete) classes.push('grid-cell--unit-complete');
             if (isFreshComplete && kind !== 'conflict')
               classes.push('animate-spider-complete');
+            if (val === 0 && cellPruned.length > 0)
+              classes.push('grid-cell--pruned');
             if (isSelected) classes.push('grid-cell--selected');
 
             const stateDesc =
@@ -283,6 +292,35 @@ export const SudokuGrid: React.FC<SudokuGridProps> = ({
                   </span>
                 ) : showHintVal ? (
                   <span className="cell-hint">{solutionVal}</span>
+                ) : cellDomain !== undefined ? (
+                  <span aria-hidden="true" className="cell-domain-grid">
+                    {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => {
+                      const isNewlyPruned = cellPruned.includes(d);
+                      const inDomain = cellDomain.includes(d);
+                      if (isNewlyPruned) {
+                        return (
+                          <span
+                            key={d}
+                            className="cell-cand cell-cand--pruned animate-prune-flash"
+                          >
+                            {d}
+                          </span>
+                        );
+                      }
+                      if (inDomain) {
+                        return (
+                          <span key={d} className="cell-cand cell-cand--available">
+                            {d}
+                          </span>
+                        );
+                      }
+                      return (
+                        <span key={d} className="cell-cand cell-cand--gone">
+                          {d}
+                        </span>
+                      );
+                    })}
+                  </span>
                 ) : null}
               </button>
             );

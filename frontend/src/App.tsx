@@ -63,6 +63,7 @@ function parseBoardString(raw: string): Board | null {
 
 function classifyStep(step: string, isFinalSolved: boolean): string {
   if (isFinalSolved) return 'Solved';
+  if (step.startsWith('AC3 eliminated')) return 'AC3 Elimination';
   if (step.startsWith('AC3 reduced')) return 'AC3 Reduction';
   if (step.includes('ac3')) return 'Initial AC3';
   if (step === 'Assignment') return 'Assignment';
@@ -188,9 +189,11 @@ export default function App() {
       setIsPlaying(false);
       return;
     }
-    const delay = Math.max(40, Math.round(500 / speed));
+    const rawDelay = 500 / speed;
+    const stepStride = rawDelay < 40 ? Math.max(1, Math.round((40 * speed) / 500)) : 1;
+    const delay = Math.max(16, Math.round(rawDelay * stepStride));
     const id = window.setTimeout(() => {
-      setSnapIndex((prev) => Math.min(prev + 1, snapshots.length - 1));
+      setSnapIndex((prev) => Math.min(prev + stepStride, snapshots.length - 1));
     }, delay);
     return () => window.clearTimeout(id);
   }, [isPlaying, snapIndex, snapshots.length, speed]);
@@ -843,6 +846,8 @@ export default function App() {
           {/* 540x540 9x9 Sudoku Grid */}
           <SudokuGrid
             board={displayBoard}
+            domains={displayDomains}
+            prunedDomains={prunedDomains}
             solutionBoard={solutionBoard}
             showSolution={showSolution}
             selected={selected}
