@@ -16,8 +16,6 @@ class Engine:
 
     def solve(self, sudoko_board: SudokoBoard) -> bool:
         self.snapshots.clear()
-        start_col: int = 0
-        start_row: int = 0
         if not self.ac3(sudoko_board):
             return False
         self.__take_snapshot("Inital state after ac3 domain reduction", sudoko_board)
@@ -30,57 +28,34 @@ class Engine:
                                          + ", y = " + str(col) 
                                          + " with the value: " + str(sudoko_board.domains[cell][0]), 
                                          sudoko_board )
-        return self.__solve(start_row, start_col, sudoko_board)
+        return self.__solve(sudoko_board)
 
-    def __solve(self, row: int, col: int, sudoko_board: SudokoBoard) -> bool:
+    def __solve(self, sudoko_board: SudokoBoard) -> bool:
         board: List[List[int]] = sudoko_board.board
-        n: int = len(board)
-        m: int = len(board[0])
-
-        if row == n and col == m:
+        
+        next_cell = self.mrv(sudoko_board)
+        if next_cell is None:
             return True
 
-        if board[row][col] == 0:
-            domain: List[int] = sudoko_board.domains[(row, col)][:]
-            for v in domain:
-                domains: Dict[Tuple[int, int], List[int]] = {
-                    cell: vals[:] for cell, vals in sudoko_board.domains.items()
-                }
-                board[row][col] = v
-                if check(row, col, board):
-                    sudoko_board.domains[(row, col)] = [v]
-                    self.__take_snapshot("Assignment", sudoko_board)
-                    if not self.ac3(sudoko_board, (row, col)):
-                        self.__take_snapshot("Assignment Failed", sudoko_board)
-                        sudoko_board.domains = domains
-                        continue
-                    if row + 1 == n and col + 1 == m:
-                        if self.__solve(row + 1, col + 1, sudoko_board):
-                            return True
-
-                    elif col + 1 == m:
-                        if self.__solve(row + 1, 0, sudoko_board):
-                            return True
-                    else:
-                        if self.__solve(row, col + 1, sudoko_board):
-                            return True
-                sudoko_board.domains = domains
-            board[row][col] = 0
-
-            self.__take_snapshot("Backtrack", sudoko_board)
-        else:
-            if not check(row, col, board):
-                return False
-            if row + 1 == n and col + 1 == m:
-                if self.__solve(row + 1, col + 1, sudoko_board):
+        row, col = next_cell     
+        domain: List[int] = sudoko_board.domains[(row, col)][:]
+        for v in domain:
+            domains: Dict[Tuple[int, int], List[int]] = {
+                cell: vals[:] for cell, vals in sudoko_board.domains.items()
+            }
+            board[row][col] = v
+            if check(row, col, board):
+                sudoko_board.domains[(row, col)] = [v]
+                self.__take_snapshot("Assignment", sudoko_board)
+                if not self.ac3(sudoko_board, (row, col)):
+                    self.__take_snapshot("Assignment Failed", sudoko_board)
+                    sudoko_board.domains = domains
+                    continue
+                if self.__solve(sudoko_board):
                     return True
-
-            elif col + 1 == m:
-                if self.__solve(row + 1, 0, sudoko_board):
-                    return True
-            else:
-                if self.__solve(row, col + 1, sudoko_board):
-                    return True
+            sudoko_board.domains = domains
+        board[row][col] = 0
+        self.__take_snapshot("Backtrack", sudoko_board)
         return False
 
     def ac3(
@@ -132,3 +107,21 @@ class Engine:
                 "step": step,
             }
         )
+
+    def mrv(
+        self,
+        board: SudokoBoard,
+    ) -> Tuple[int, int] | None:
+        not_assigned = [
+            cell
+            for cell in board.variables
+            if board.board[cell[0]][cell[1]] == 0
+        ]
+        if not not_assigned:
+            return None
+        next_mrv_cell = min(
+            not_assigned,
+            key =lambda cell: len(board.domains[cell])
+        )
+        return next_mrv_cell
+    
