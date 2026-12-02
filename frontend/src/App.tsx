@@ -801,6 +801,14 @@ export default function App() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => handleGeneratePreset('intermediate')}
+                  disabled={busy}
+                  className="hud-btn hud-btn--cobalt-soft hud-focus inline-flex items-center justify-center px-3 font-bold"
+                >
+                  Intermediate
+                </button>
+                <button
+                  type="button"
                   onClick={() => handleGeneratePreset('hard')}
                   disabled={busy}
                   className="hud-btn hud-btn--violet-soft hud-focus inline-flex items-center justify-center px-3 font-bold"

@@ -23,7 +23,7 @@ export async function generateGame(): Promise<GameStateResponse> {
   return postJson<GameStateResponse>('/generate');
 }
 
-export type PresetDifficulty = 'easy' | 'hard' | 'conflict';
+export type PresetDifficulty = 'easy' | 'intermediate' | 'hard' | 'conflict';
 
 export async function generatePreset(
   difficulty: PresetDifficulty

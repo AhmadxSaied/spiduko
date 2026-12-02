@@ -37,7 +37,7 @@ class MoveRequest(BaseModel):
 
 
 class PresetRequest(BaseModel):
-    difficulty: Literal["easy", "hard", "conflict"]
+    difficulty: Literal["easy", "intermediate", "hard", "conflict"]
 
 
 def _serialize_snapshots(snapshots: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -65,7 +65,12 @@ def generate_game() -> Dict[str, Any]:
 
 @app.post("/api/game/preset")
 def generate_preset(req: PresetRequest) -> Dict[str, Any]:
-    keep_probs = {"easy": 0.5, "hard": 0.3, "conflict": 0.45}
+    keep_probs = {
+        "easy": 0.5,
+        "intermediate": 0.4,
+        "hard": 0.3,
+        "conflict": 0.45,
+    }
     board = SudokoBoard(keep_prob=keep_probs[req.difficulty]).board
 
     if req.difficulty == "conflict":

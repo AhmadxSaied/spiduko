@@ -50,6 +50,10 @@ class SudokoBoard:
         return self.board
 
     def is_solvable(self, board: List[List[int]]):
+        for r in range(len(board)):
+            for c in range(len(board[0])):
+                if board[r][c] != 0 and not check(r, c, board):
+                    return False
         start_row: int = 0
         start_col: int = 0
         board_copy = copy.deepcopy(board)
