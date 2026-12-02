@@ -854,7 +854,7 @@ export default function App() {
           {/* 540x540 9x9 Sudoku Grid */}
           <SudokuGrid
             board={displayBoard}
-            domains={displayDomains}
+            domains={activeSnapshot ? displayDomains : {}}
             prunedDomains={prunedDomains}
             solutionBoard={solutionBoard}
             showSolution={showSolution}
