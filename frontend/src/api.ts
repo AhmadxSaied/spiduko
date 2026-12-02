@@ -23,6 +23,14 @@ export async function generateGame(): Promise<GameStateResponse> {
   return postJson<GameStateResponse>('/generate');
 }
 
+export type PresetDifficulty = 'easy' | 'hard' | 'conflict';
+
+export async function generatePreset(
+  difficulty: PresetDifficulty
+): Promise<{ ok: boolean; board: Board }> {
+  return postJson<{ ok: boolean; board: Board }>('/preset', { difficulty });
+}
+
 export async function loadCustomBoard(board: Board): Promise<GameStateResponse> {
   return postJson<GameStateResponse>('/custom', { board });
 }

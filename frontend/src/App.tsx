@@ -12,11 +12,13 @@ import {
 } from 'lucide-react';
 import {
   generateGame,
+  generatePreset,
   loadCustomBoard,
   makeUserMove,
   resetBoard,
   solveWithAi,
   startInteractiveGame,
+  type PresetDifficulty,
 } from './api';
 import { InspectorPanel } from './components/InspectorPanel';
 import { NumberPad } from './components/NumberPad';
@@ -36,13 +38,6 @@ import type {
   ThemeMode,
   UIMode,
 } from './types';
-
-const PRESET_EASY =
-  '530070000600195000098000060800060003400803001700020006060000280000419005000080079';
-const PRESET_HARD =
-  '800000000003600000070090200050007000000045700000100030001000068008500010090000400';
-const PRESET_CONFLICT =
-  '550070000600195000098000060800060003400803001700020006060000280000419005000080079';
 
 function createEmptyBoard(): Board {
   return Array.from({ length: 9 }, () => Array<number>(9).fill(0));
@@ -473,9 +468,7 @@ export default function App() {
     setDomains({});
   };
 
-  const handleLoadPreset = (presetStr: string) => {
-    const parsed = parseBoardString(presetStr);
-    if (!parsed) return;
+  const applyCustomBoardDraft = (parsed: Board) => {
     clearPlayback();
     clearHistory();
     resetSolutionPreview();
@@ -486,13 +479,27 @@ export default function App() {
     setDomains({});
   };
 
+  const handleGeneratePreset = async (difficulty: PresetDifficulty) => {
+    setBusy(true);
+    try {
+      const res = await generatePreset(difficulty);
+      if (res.ok && res.board.length === 9) {
+        applyCustomBoardDraft(res.board);
+      }
+    } catch {
+      setLiveStatus({ label: 'Unsolvable', tone: 'rose' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleApplyPaste = () => {
     const parsed = parseBoardString(pasteInput);
     if (!parsed) {
       setLiveStatus({ label: 'Conflict', tone: 'rose' });
       return;
     }
-    handleLoadPreset(pasteInput);
+    applyCustomBoardDraft(parsed);
     setPasteInput('');
   };
 
@@ -783,21 +790,24 @@ export default function App() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => handleLoadPreset(PRESET_EASY)}
+                  onClick={() => handleGeneratePreset('easy')}
+                  disabled={busy}
                   className="hud-btn hud-btn--emerald-soft hud-focus inline-flex items-center justify-center px-3 font-bold"
                 >
                   Easy
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleLoadPreset(PRESET_HARD)}
+                  onClick={() => handleGeneratePreset('hard')}
+                  disabled={busy}
                   className="hud-btn hud-btn--violet-soft hud-focus inline-flex items-center justify-center px-3 font-bold"
                 >
                   Hard
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleLoadPreset(PRESET_CONFLICT)}
+                  onClick={() => handleGeneratePreset('conflict')}
+                  disabled={busy}
                   className="hud-btn hud-btn--crimson-soft hud-focus inline-flex items-center justify-center px-3 font-bold"
                 >
                   Invalid Conflict

@@ -10,10 +10,10 @@ class SudokoBoard:
     neighbours: Dict[Tuple[int, int], List[Tuple[int, int]]]
     board: List[List[int]]
 
-    def __init__(self, board: List[List[int]] | None = None):
+    def __init__(self, board: List[List[int]] | None = None, keep_prob: float = 0.3):
         self.variables = self.initialize_variables()
         if board is None:
-            self.board = self.initialize_board()
+            self.board = self.initialize_board(keep_prob=keep_prob)
         else:
             if self.is_solvable(board):
                 self.board = board
@@ -34,7 +34,7 @@ class SudokoBoard:
                     domains[(row, col)] = [self.board[row][col]]
         return domains
 
-    def initialize_board(self) -> List[List[int]]:
+    def initialize_board(self, keep_prob: float = 0.3) -> List[List[int]]:
         # TODO
         # run sudoko solving algorithm and remove random elements
         start_row: int = 0
@@ -45,7 +45,7 @@ class SudokoBoard:
         for row in range(len(self.board)):
             for col in range(len(self.board[0])):
                 coin_flip = random.random()
-                if coin_flip > 0.3:
+                if coin_flip > keep_prob:
                     self.board[row][col] = 0
         return self.board
 
