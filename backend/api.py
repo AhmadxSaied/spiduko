@@ -5,9 +5,9 @@ from fastapi import Body, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 import uvicorn
-from backend.Controller import SudokuController
+from backend.controller import SudokuController
 from backend.checks import check
-from backend.model import SudokoBoard
+from backend.model import SudokuBoard
 
 app = FastAPI(title="Lab-3 Sudoku CSP API")
 
@@ -71,7 +71,7 @@ def generate_preset(req: PresetRequest) -> Dict[str, Any]:
         "hard": 0.3,
         "conflict": 0.45,
     }
-    board = SudokoBoard(keep_prob=keep_probs[req.difficulty]).board
+    board = SudokuBoard(keep_prob=keep_probs[req.difficulty]).board
 
     if req.difficulty == "conflict":
         empty_cells = [
@@ -133,4 +133,4 @@ def get_game_state() -> Dict[str, Any]:
 
 
 if __name__ == "__main__":
-    uvicorn.run("api:app", port=8000, log_level="info", reload=True)
+    uvicorn.run("backend.api:app", port=8000, log_level="info", reload=True)

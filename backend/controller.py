@@ -1,7 +1,7 @@
 import copy
 from enum import Enum
 from typing import Dict, List, Any, Optional
-from backend.model import SudokoBoard
+from backend.model import SudokuBoard
 from backend.engine import Engine
 from backend.checks import check
 
@@ -13,7 +13,7 @@ class GameMode(str, Enum):
 
 
 class SudokuController:
-    board_model: Optional[SudokoBoard]
+    board_model: Optional[SudokuBoard]
     initial_board: List[List[int]]
     engine: Engine
     mode: GameMode
@@ -26,13 +26,13 @@ class SudokuController:
 
     def start_generated_game(self) -> Dict[str, Any]:
         self.mode = GameMode.AI_GENERATE
-        self.board_model = SudokoBoard()
+        self.board_model = SudokuBoard()
         self.initial_board = copy.deepcopy(self.board_model.board)
         return {"ok": True, **self.get_state()}
 
     def load_custom_board(self, raw_board: List[List[int]]) -> Dict[str, Any]:
         try:
-            self.board_model = SudokoBoard(copy.deepcopy(raw_board))
+            self.board_model = SudokuBoard(copy.deepcopy(raw_board))
             self.initial_board = copy.deepcopy(self.board_model.board)
             self.mode = GameMode.USER_INPUT
             return {"ok": True, **self.get_state()}

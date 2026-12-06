@@ -9,7 +9,7 @@ from backend.checks import (
     __check_square as engine_check_square,
 )
 from backend.engine import Engine
-from backend.model import SudokoBoard
+from backend.model import SudokuBoard
 
 SOLVED_BOARD: List[List[int]] = [
     [5, 3, 4, 6, 7, 8, 9, 1, 2],
@@ -97,10 +97,10 @@ class TestEngineChecks(unittest.TestCase):
         self.assertTrue(engine_check(0, 2, board))
 
 
-class TestSudokoBoard(unittest.TestCase):
+class TestSudokuBoard(unittest.TestCase):
     def test_variables_and_domains(self):
         puzzle = copy.deepcopy(SOLVABLE_PUZZLE)
-        sb = SudokoBoard(puzzle)
+        sb = SudokuBoard(puzzle)
         self.assertEqual(len(sb.variables), 81)
         self.assertEqual(len(sb.domains), 81)
         for r, c in sb.variables:
@@ -110,7 +110,7 @@ class TestSudokoBoard(unittest.TestCase):
                 self.assertEqual(sb.domains[(r, c)], list(range(1, 10)))
 
     def test_neighbours_structure(self):
-        sb = SudokoBoard(copy.deepcopy(SOLVED_BOARD))
+        sb = SudokuBoard(copy.deepcopy(SOLVED_BOARD))
         for cell in sb.variables:
             nbrs = sb.neighbours[cell]
             self.assertNotIn(cell, nbrs)
@@ -118,7 +118,7 @@ class TestSudokoBoard(unittest.TestCase):
             self.assertEqual(len(set(nbrs)), 20)
 
     def test_default_constructor_generates_valid_board(self):
-        sb = SudokoBoard()
+        sb = SudokuBoard()
         self.assertEqual(len(sb.board), 9)
         self.assertTrue(all(len(row) == 9 for row in sb.board))
         self.assertTrue(
@@ -127,11 +127,11 @@ class TestSudokoBoard(unittest.TestCase):
         )
         self.assertTrue(
             sb.is_solvable(sb.board),
-            "SudokoBoard() should generate a solvable 9x9 puzzle",
+            "SudokuBoard() should generate a solvable 9x9 puzzle",
         )
 
     def test_generate_board_fills_empty_board(self):
-        sb = SudokoBoard(copy.deepcopy(SOLVED_BOARD))
+        sb = SudokuBoard(copy.deepcopy(SOLVED_BOARD))
         empty = [[0] * 9 for _ in range(9)]
         result = sb.generate_board(empty)
         self.assertTrue(result, "generate_board should succeed on an empty 9x9 board")
@@ -142,13 +142,13 @@ class TestSudokoBoard(unittest.TestCase):
 
     def test_init_with_solvable_puzzle(self):
         puzzle = copy.deepcopy(SOLVABLE_PUZZLE)
-        sb = SudokoBoard(puzzle)
+        sb = SudokuBoard(puzzle)
         self.assertEqual(sb.board, SOLVABLE_PUZZLE)
 
     def test_single_missing_cell_at_start(self):
         puzzle = copy.deepcopy(SOLVED_BOARD)
         puzzle[0][0] = 0
-        sb = SudokoBoard(copy.deepcopy(SOLVED_BOARD))
+        sb = SudokuBoard(copy.deepcopy(SOLVED_BOARD))
         self.assertTrue(
             sb.is_solvable(puzzle),
             "Board with a single missing cell at (0, 0) should be solvable",
@@ -157,7 +157,7 @@ class TestSudokoBoard(unittest.TestCase):
     def test_single_missing_cell_at_end(self):
         puzzle = copy.deepcopy(SOLVED_BOARD)
         puzzle[8][8] = 0
-        sb = SudokoBoard(copy.deepcopy(SOLVED_BOARD))
+        sb = SudokuBoard(copy.deepcopy(SOLVED_BOARD))
         self.assertTrue(
             sb.is_solvable(puzzle),
             "Board with a single missing cell at (8, 8) should be solvable",
@@ -165,22 +165,22 @@ class TestSudokoBoard(unittest.TestCase):
 
     def test_rejects_already_filled_invalid_board(self):
         invalid_filled = [[1] * 9 for _ in range(9)]
-        with self.assertRaisesRegex(Exception, "Sudoko board isnt solvable"):
-            SudokoBoard(invalid_filled)
+        with self.assertRaisesRegex(Exception, "Sudoku board isnt solvable"):
+            SudokuBoard(invalid_filled)
 
     def test_rejects_unsolvable_partial_board(self):
         unsolvable = copy.deepcopy(SOLVABLE_PUZZLE)
         unsolvable[0][2] = 5  # conflicts with (0, 0) = 5
-        with self.assertRaisesRegex(Exception, "Sudoko board isnt solvable"):
-            SudokoBoard(unsolvable)
+        with self.assertRaisesRegex(Exception, "Sudoku board isnt solvable"):
+            SudokuBoard(unsolvable)
 
     def test_rejects_out_of_range_values(self):
         invalid_values = [[99] * 9 for _ in range(9)]
-        with self.assertRaisesRegex(Exception, "Sudoko board isnt solvable"):
-            SudokoBoard(invalid_values)
+        with self.assertRaisesRegex(Exception, "Sudoku board isnt solvable"):
+            SudokuBoard(invalid_values)
 
     def test_is_solvable_does_not_mutate_caller_board(self):
-        sb = SudokoBoard(copy.deepcopy(SOLVED_BOARD))
+        sb = SudokuBoard(copy.deepcopy(SOLVED_BOARD))
         puzzle = copy.deepcopy(SOLVED_BOARD)
         puzzle[8][8] = 0
         original = copy.deepcopy(puzzle)
@@ -194,7 +194,7 @@ class TestSudokoBoard(unittest.TestCase):
 
 class TestEngineSolver(unittest.TestCase):
     def test_ac3_reduces_domains_for_puzzle(self):
-        sb = SudokoBoard(copy.deepcopy(SOLVABLE_PUZZLE))
+        sb = SudokuBoard(copy.deepcopy(SOLVABLE_PUZZLE))
         eng = Engine()
         self.assertTrue(eng.ac3(sb))
         # (0, 2) is in row 0 (5, 3, 7), col 2 (8), box 0 (5, 3, 6, 9, 8)
@@ -203,19 +203,19 @@ class TestEngineSolver(unittest.TestCase):
         self.assertTrue(all(len(sb.domains[cell]) >= 1 for cell in sb.variables))
 
     def test_solve_solves_known_puzzle(self):
-        sb = SudokoBoard(copy.deepcopy(SOLVABLE_PUZZLE))
+        sb = SudokuBoard(copy.deepcopy(SOLVABLE_PUZZLE))
         eng = Engine()
         self.assertTrue(eng.solve(sb))
         self.assertTrue(is_valid_solved_board(sb.board))
 
     def test_solve_solves_generated_board(self):
-        sb = SudokoBoard()
+        sb = SudokuBoard()
         eng = Engine()
         self.assertTrue(eng.solve(sb))
         self.assertTrue(is_valid_solved_board(sb.board))
 
     def test_snapshots_are_recorded_and_independent(self):
-        sb = SudokoBoard(copy.deepcopy(SOLVABLE_PUZZLE))
+        sb = SudokuBoard(copy.deepcopy(SOLVABLE_PUZZLE))
         eng = Engine()
         self.assertTrue(eng.solve(sb))
         self.assertGreaterEqual(len(eng.snapshots), 1)
@@ -229,14 +229,15 @@ class TestEngineSolver(unittest.TestCase):
 
     def test_solve_resets_snapshots_between_runs(self):
         eng = Engine()
-        sb1 = SudokoBoard(copy.deepcopy(SOLVABLE_PUZZLE))
+        sb1 = SudokuBoard(copy.deepcopy(SOLVABLE_PUZZLE))
         self.assertTrue(eng.solve(sb1))
 
-        sb2 = SudokoBoard(copy.deepcopy(SOLVED_BOARD))
+        sb2 = SudokuBoard(copy.deepcopy(SOLVED_BOARD))
         self.assertTrue(eng.solve(sb2))
-        self.assertEqual(len(eng.snapshots), 1)
+        self.assertEqual(len(eng.snapshots), 2)
+        self.assertEqual(eng.snapshots[0]["step"], "Initial state")
         self.assertEqual(
-            eng.snapshots[0]["step"], "Inital state after ac3 domain reduction"
+            eng.snapshots[1]["step"], "Initial state after ac3 domain reduction"
         )
 
 

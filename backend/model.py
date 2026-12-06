@@ -4,7 +4,7 @@ from backend.checks import check
 import copy
 
 
-class SudokoBoard:
+class SudokuBoard:
     variables: List[Tuple[int, int]]
     domains: Dict[Tuple[int, int], List[int]]
     neighbours: Dict[Tuple[int, int], List[Tuple[int, int]]]
@@ -18,7 +18,7 @@ class SudokoBoard:
             if self.is_solvable(board):
                 self.board = board
             else:
-                raise Exception("Sudoko board isnt solvable")
+                raise Exception("Sudoku board isnt solvable")
         self.domains = self.initialize_domains()
         self.neighbours = self.initialize_neighbours()
 
@@ -36,7 +36,7 @@ class SudokoBoard:
 
     def initialize_board(self, keep_prob: float = 0.3) -> List[List[int]]:
         # TODO
-        # run sudoko solving algorithm and remove random elements
+        # run sudoku solving algorithm and remove random elements
         start_row: int = 0
         start_col: int = 0
         self.board = [[0 for _ in range(9)] for _ in range(9)]
