@@ -62,26 +62,40 @@ class Engine:
     def ac3(
         self, sudoku_board: SudokuBoard, affected_cell: Tuple[int, int] | None = None
     ) -> bool:
+        queue: collections.deque[Tuple[Tuple[int, int], Tuple[int, int]]] = (
+            collections.deque()
+        )
+        in_queue: set[Tuple[Tuple[int, int], Tuple[int, int]]] = set()
 
-        queue = []
+        def enqueue(arc: Tuple[Tuple[int, int], Tuple[int, int]]) -> None:
+            if arc not in in_queue:
+                queue.append(arc)
+                in_queue.add(arc)
+
         if affected_cell is None:
             for variable in sudoku_board.variables:
                 for neighbor in sudoku_board.neighbours[variable]:
-                    queue.append((variable, neighbor))
+                    enqueue((variable, neighbor))
         else:
             for neighbor in sudoku_board.neighbours[affected_cell]:
-                queue.append((affected_cell, neighbor))
-                queue.append((neighbor, affected_cell))
-        while not len(queue) == 0:
-            current_arc: Tuple[Tuple[int, int], Tuple[int, int]] = queue.pop(0)
-            xi: Tuple[int, int] = current_arc[0]
-            xj: Tuple[int, int] = current_arc[1]
-            if self.revise(xi = xi, xj = xj, domains = sudoku_board.domains, sudoku_board=sudoku_board):
+                enqueue((affected_cell, neighbor))
+                enqueue((neighbor, affected_cell))
+
+        while queue:
+            current_arc = queue.popleft()
+            in_queue.remove(current_arc)
+            xi, xj = current_arc
+            if self.revise(
+                xi=xi,
+                xj=xj,
+                domains=sudoku_board.domains,
+                sudoku_board=sudoku_board,
+            ):
                 if len(sudoku_board.domains[xi]) == 0:
                     return False
                 for neighbor in sudoku_board.neighbours[xi]:
-                    if neighbor != xj and (neighbor, xi) not in queue:
-                        queue.append((neighbor, xi))
+                    if neighbor != xj:
+                        enqueue((neighbor, xi))
         return True
 
     def revise(
