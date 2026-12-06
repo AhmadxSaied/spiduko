@@ -9,7 +9,7 @@ from backend.controller import SudokuController
 from backend.checks import check
 from backend.model import SudokuBoard
 
-app = FastAPI(title="Lab-3 Sudoku CSP API")
+app = FastAPI(title="Spiduko")
 
 app.add_middleware(
     CORSMiddleware,

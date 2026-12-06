@@ -750,7 +750,7 @@ export default function App() {
         <div className="flex items-center gap-2.5">
           <SpiderEmblem statusTone={activeStatusPill.tone} is2099={isDark} />
           <span className="text-base sm:text-lg font-extrabold tracking-tight hud-text">
-            {isDark ? 'Sudoku 2099' : 'Sudoku Miles'}
+            Spiduko
           </span>
           <span className="hud-chip-cobalt px-2.5 py-1 rounded-[var(--radius-sm)] text-sm font-mono font-bold">
             AC-3 + MAC
