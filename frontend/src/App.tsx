@@ -39,12 +39,41 @@ import type {
   UIMode,
 } from './types';
 
+const KEYFRAME_INTERVAL = 200;
+
+interface SnapshotKeyframe {
+  index: number;
+  board: Board;
+  domains: DomainsMap;
+}
+
 function createEmptyBoard(): Board {
   return Array.from({ length: 9 }, () => Array<number>(9).fill(0));
 }
 
 function cloneBoard(b: Board): Board {
   return b.map((row) => [...row]);
+}
+
+function cloneDomains(d: DomainsMap): DomainsMap {
+  const copy: DomainsMap = {};
+  for (const [k, v] of Object.entries(d)) {
+    copy[k] = [...v];
+  }
+  return copy;
+}
+
+function applySnapshotDiff(
+  targetBoard: Board,
+  targetDomains: DomainsMap,
+  snap: Snapshot
+): void {
+  for (const [r, c, val] of snap.board_diffs) {
+    targetBoard[r][c] = val;
+  }
+  for (const [key, vals] of Object.entries(snap.domain_diffs)) {
+    targetDomains[key] = [...vals];
+  }
 }
 
 function parseBoardString(raw: string): Board | null {
@@ -209,29 +238,94 @@ export default function App() {
     return set;
   }, [snapshots, snapIndex]);
 
+  // Build keyframes (every 200 snapshots) once when snapshots load
+  const snapshotKeyframes = useMemo<SnapshotKeyframe[]>(() => {
+    if (snapshots.length === 0) return [];
+    const keyframes: SnapshotKeyframe[] = [];
+    const runningBoard = createEmptyBoard();
+    const runningDomains: DomainsMap = {};
+    for (let i = 0; i < snapshots.length; i++) {
+      applySnapshotDiff(runningBoard, runningDomains, snapshots[i]);
+      if (i % KEYFRAME_INTERVAL === 0) {
+        keyframes.push({
+          index: i,
+          board: cloneBoard(runningBoard),
+          domains: cloneDomains(runningDomains),
+        });
+      }
+    }
+    return keyframes;
+  }, [snapshots]);
+
+  // Reconstruct active and previous snapshot state from nearest earlier keyframe
+  const { activeBoard, activeDomains, prevBoard, prevDomains } = useMemo(() => {
+    if (snapshots.length === 0 || snapshotKeyframes.length === 0) {
+      return {
+        activeBoard: null as Board | null,
+        activeDomains: null as DomainsMap | null,
+        prevBoard: null as Board | null,
+        prevDomains: null as DomainsMap | null,
+      };
+    }
+    const clampedIdx = Math.min(Math.max(0, snapIndex), snapshots.length - 1);
+    const kfIdx = Math.floor(clampedIdx / KEYFRAME_INTERVAL);
+    const kf = snapshotKeyframes[kfIdx];
+    const currBoard = cloneBoard(kf.board);
+    const currDomains = cloneDomains(kf.domains);
+
+    let pBoard: Board | null = null;
+    let pDomains: DomainsMap | null = null;
+
+    if (clampedIdx > kf.index) {
+      for (let i = kf.index + 1; i < clampedIdx; i++) {
+        applySnapshotDiff(currBoard, currDomains, snapshots[i]);
+      }
+      pBoard = cloneBoard(currBoard);
+      pDomains = cloneDomains(currDomains);
+      applySnapshotDiff(currBoard, currDomains, snapshots[clampedIdx]);
+    } else if (clampedIdx > 0) {
+      // clampedIdx === kf.index > 0: reconstruct previous state from previous keyframe
+      const prevKf = snapshotKeyframes[kfIdx - 1];
+      const tmpBoard = cloneBoard(prevKf.board);
+      const tmpDomains = cloneDomains(prevKf.domains);
+      for (let i = prevKf.index + 1; i < clampedIdx; i++) {
+        applySnapshotDiff(tmpBoard, tmpDomains, snapshots[i]);
+      }
+      pBoard = tmpBoard;
+      pDomains = tmpDomains;
+    }
+
+    return {
+      activeBoard: currBoard,
+      activeDomains: currDomains,
+      prevBoard: pBoard,
+      prevDomains: pDomains,
+    };
+  }, [snapshots, snapshotKeyframes, snapIndex]);
+
   // Active board & domains
   const activeSnapshot = snapshots.length > 0 ? snapshots[snapIndex] : null;
-  const prevSnapshot =
-    snapshots.length > 0 && snapIndex > 0 ? snapshots[snapIndex - 1] : null;
-  const displayBoard = activeSnapshot ? activeSnapshot.board : board;
-  const displayDomains = activeSnapshot ? activeSnapshot.domains : domains;
+  const displayBoard = activeBoard ?? board;
+  const displayDomains = activeDomains ?? domains;
 
   // Newly pruned digits between prevSnapshot and activeSnapshot
   const prunedDomains = useMemo<DomainsMap>(() => {
-    if (!activeSnapshot || !prevSnapshot) return {};
+    if (!activeSnapshot || !activeBoard || !prevDomains || !activeDomains) {
+      return {};
+    }
     const diff: DomainsMap = {};
-    for (let r = 0; r < 9; r++) {
-      for (let c = 0; c < 9; c++) {
-        if (activeSnapshot.board[r]?.[c] !== 0) continue;
-        const key = `${r},${c}`;
-        const prevD = prevSnapshot.domains[key] ?? [];
-        const currD = activeSnapshot.domains[key] ?? [];
-        const removed = prevD.filter((d) => !currD.includes(d));
-        if (removed.length > 0) diff[key] = removed;
-      }
+    for (const key of Object.keys(activeSnapshot.domain_diffs)) {
+      const [rStr, cStr] = key.split(',');
+      const r = Number(rStr);
+      const c = Number(cStr);
+      if (activeBoard[r]?.[c] !== 0) continue;
+      const prevD = prevDomains[key] ?? [];
+      const currD = activeDomains[key] ?? [];
+      const removed = prevD.filter((d) => !currD.includes(d));
+      if (removed.length > 0) diff[key] = removed;
     }
     return diff;
-  }, [activeSnapshot, prevSnapshot]);
+  }, [activeSnapshot, activeBoard, prevDomains, activeDomains]);
 
   const isFinalSolved =
     activeSnapshot !== null &&
@@ -255,12 +349,12 @@ export default function App() {
   }, [displayBoard]);
 
   const ac3PrunedCount = useMemo(() => {
-    if (activeSnapshot) {
+    if (activeBoard && activeDomains) {
       let eliminated = 0;
       for (let r = 0; r < 9; r++) {
         for (let c = 0; c < 9; c++) {
-          if (activeSnapshot.board[r]?.[c] === 0) {
-            const dLen = activeSnapshot.domains[`${r},${c}`]?.length ?? 9;
+          if (activeBoard[r]?.[c] === 0) {
+            const dLen = activeDomains[`${r},${c}`]?.length ?? 9;
             eliminated += Math.max(0, 9 - dLen);
           }
         }
@@ -279,7 +373,7 @@ export default function App() {
       }
     }
     return eliminated;
-  }, [activeSnapshot, displayBoard, displayDomains]);
+  }, [activeBoard, activeDomains, displayBoard, displayDomains]);
 
   const backtracksCount = useMemo(() => {
     if (snapshots.length === 0) return 0;
@@ -603,9 +697,10 @@ export default function App() {
         const step = activeSnapshot.step;
         if (
           (step === 'Assignment Failed' || step === 'Backtrack') &&
-          snapIndex > 0
+          snapIndex > 0 &&
+          prevBoard
         ) {
-          const prevVal = snapshots[snapIndex - 1].board[row]?.[col] ?? 0;
+          const prevVal = prevBoard[row]?.[col] ?? 0;
           if (prevVal !== val) return 'conflict';
         }
         if ((initialBoard[row]?.[col] ?? 0) !== 0) return 'fixed';
@@ -627,7 +722,7 @@ export default function App() {
       displayBoard,
       activeSnapshot,
       snapIndex,
-      snapshots,
+      prevBoard,
       initialBoard,
       ac3CellsUpToCurrent,
       mode,

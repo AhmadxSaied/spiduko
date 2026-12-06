@@ -4,20 +4,26 @@ from backend.checks import check
 from copy import deepcopy
 import collections
 
-Keys = Literal["domains", "board", "step"]
+Keys = Literal["domain_diffs", "board_diffs", "step"]
 
 
 class Engine:
     snapshots: List[Dict[Keys, Any]]
     record_snapshots: bool
+    _prev_domains: Dict[Tuple[int, int], List[int]]
+    _prev_board: List[List[int]]
 
     def __init__(self, record_snapshots: bool = True) -> None:
         self.snapshots = []
         self.record_snapshots = record_snapshots
+        self._prev_domains = {}
+        self._prev_board = []
         return
 
     def solve(self, sudoku_board: SudokuBoard) -> bool:
         self.snapshots.clear()
+        self._prev_domains = {}
+        self._prev_board = []
         self.__take_snapshot("Initial state", sudoku_board)
         if not self.ac3(sudoku_board):
             return False
@@ -123,12 +129,32 @@ class Engine:
     def __take_snapshot(self, step: str, sudoku_board: SudokuBoard):
         if not self.record_snapshots:
             return
+        domain_diffs: Dict[Tuple[int, int], List[int]] = {
+            cell: vals[:]
+            for cell, vals in sudoku_board.domains.items()
+            if self._prev_domains.get(cell) != vals
+        }
+        self._prev_domains = {
+            cell: vals[:] for cell, vals in sudoku_board.domains.items()
+        }
+        if not self._prev_board:
+            board_diffs: List[List[int]] = [
+                [r, c, sudoku_board.board[r][c]]
+                for r in range(9)
+                for c in range(9)
+            ]
+        else:
+            board_diffs = [
+                [r, c, sudoku_board.board[r][c]]
+                for r in range(9)
+                for c in range(9)
+                if self._prev_board[r][c] != sudoku_board.board[r][c]
+            ]
+        self._prev_board = [row[:] for row in sudoku_board.board]
         self.snapshots.append(
             {
-                "domains": {
-                    cell: vals[:] for cell, vals in sudoku_board.domains.items()
-                },
-                "board": [row[:] for row in sudoku_board.board],
+                "domain_diffs": domain_diffs,
+                "board_diffs": board_diffs,
                 "step": step,
             }
         )

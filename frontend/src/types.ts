@@ -4,10 +4,12 @@ export type ThemeMode = 'dark' | 'light';
 export type Board = number[][];
 export type DomainsMap = Record<string, number[]>;
 
+export type BoardDiff = [number, number, number];
+
 export interface Snapshot {
   step: string;
-  board: Board;
-  domains: DomainsMap;
+  board_diffs: BoardDiff[];
+  domain_diffs: DomainsMap;
 }
 
 export interface GameStateResponse {

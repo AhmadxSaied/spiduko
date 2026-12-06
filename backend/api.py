@@ -43,16 +43,16 @@ class PresetRequest(BaseModel):
 def _serialize_snapshots(snapshots: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     serialized: List[Dict[str, Any]] = []
     for snap in snapshots:
-        raw_domains = snap.get("domains", {})
-        domains = {
+        raw_diffs = snap.get("domain_diffs", {})
+        domain_diffs = {
             (key if isinstance(key, str) else f"{key[0]},{key[1]}"): vals
-            for key, vals in raw_domains.items()
+            for key, vals in raw_diffs.items()
         }
         serialized.append(
             {
                 "step": snap.get("step", ""),
-                "board": snap.get("board", []),
-                "domains": domains,
+                "board_diffs": snap.get("board_diffs", []),
+                "domain_diffs": domain_diffs,
             }
         )
     return serialized

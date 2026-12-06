@@ -220,12 +220,43 @@ class TestEngineSolver(unittest.TestCase):
         self.assertTrue(eng.solve(sb))
         self.assertGreaterEqual(len(eng.snapshots), 1)
         for snap in eng.snapshots:
-            self.assertIn("domains", snap)
-            self.assertIn("board", snap)
+            self.assertIn("domain_diffs", snap)
+            self.assertIn("board_diffs", snap)
             self.assertIn("step", snap)
-        # Initial snapshot board should still reflect the unsolved puzzle, not the solved board
-        self.assertEqual(eng.snapshots[0]["board"], SOLVABLE_PUZZLE)
-        self.assertNotEqual(eng.snapshots[0]["board"], sb.board)
+        # Initial snapshot board_diffs should reconstruct the unsolved puzzle, not the solved board
+        reconstructed = [[0] * 9 for _ in range(9)]
+        for r, c, val in eng.snapshots[0]["board_diffs"]:
+            reconstructed[r][c] = val
+        self.assertEqual(reconstructed, SOLVABLE_PUZZLE)
+        self.assertNotEqual(reconstructed, sb.board)
+
+    def test_diff_snapshots_replay_matches_full_domains(self):
+        sb = SudokuBoard(copy.deepcopy(SOLVABLE_PUZZLE))
+        eng = Engine()
+        expected_domains = []
+        expected_boards = []
+        orig_take_snapshot = eng._Engine__take_snapshot
+
+        def recording_take_snapshot(step, sudoku_board):
+            expected_domains.append(
+                {cell: vals[:] for cell, vals in sudoku_board.domains.items()}
+            )
+            expected_boards.append([row[:] for row in sudoku_board.board])
+            return orig_take_snapshot(step, sudoku_board)
+
+        eng._Engine__take_snapshot = recording_take_snapshot
+        self.assertTrue(eng.solve(sb))
+        self.assertEqual(len(eng.snapshots), len(expected_domains))
+
+        replayed_domains = {}
+        replayed_board = [[0] * 9 for _ in range(9)]
+        for idx, snap in enumerate(eng.snapshots):
+            for cell, vals in snap["domain_diffs"].items():
+                replayed_domains[cell] = vals[:]
+            for r, c, val in snap["board_diffs"]:
+                replayed_board[r][c] = val
+            self.assertEqual(replayed_domains, expected_domains[idx])
+            self.assertEqual(replayed_board, expected_boards[idx])
 
     def test_solve_resets_snapshots_between_runs(self):
         eng = Engine()
