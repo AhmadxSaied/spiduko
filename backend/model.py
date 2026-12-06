@@ -1,6 +1,6 @@
 from typing import Dict, Tuple, List
 import random
-from checks import check
+from backend.checks import check
 import copy
 
 

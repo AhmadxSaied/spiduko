@@ -1,6 +1,6 @@
 from typing import Dict, Tuple, List, Literal, Any
-from model import SudokoBoard
-from checks import check
+from backend.model import SudokoBoard
+from backend.checks import check
 from copy import deepcopy
 import collections
 

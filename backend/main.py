@@ -2,14 +2,14 @@ import copy
 import unittest
 from typing import List
 
-from checks import (
+from backend.checks import (
     check as engine_check,
     __check_col as engine_check_col,
     __check_row as engine_check_row,
     __check_square as engine_check_square,
 )
-from engine import Engine
-from model import SudokoBoard
+from backend.engine import Engine
+from backend.model import SudokoBoard
 
 SOLVED_BOARD: List[List[int]] = [
     [5, 3, 4, 6, 7, 8, 9, 1, 2],

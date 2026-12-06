@@ -1,9 +1,9 @@
 import copy
 from enum import Enum
 from typing import Dict, List, Any, Optional
-from model import SudokoBoard
-from engine import Engine
-from checks import check
+from backend.model import SudokoBoard
+from backend.engine import Engine
+from backend.checks import check
 
 
 class GameMode(str, Enum):

@@ -5,9 +5,9 @@ from fastapi import Body, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 import uvicorn
-from Controller import SudokuController
-from checks import check
-from model import SudokoBoard
+from backend.Controller import SudokuController
+from backend.checks import check
+from backend.model import SudokoBoard
 
 app = FastAPI(title="Lab-3 Sudoku CSP API")
 
