@@ -49,15 +49,27 @@ class SudokuBoard:
                     self.board[row][col] = 0
         return self.board
 
-    def is_solvable(self, board: List[List[int]]):
+    def is_solvable(self, board: List[List[int]]) -> bool:
         for r in range(len(board)):
             for c in range(len(board[0])):
                 if board[r][c] != 0 and not check(r, c, board):
                     return False
-        start_row: int = 0
-        start_col: int = 0
-        board_copy = copy.deepcopy(board)
-        return self.__recurse(start_row, start_col, board_copy)
+        from backend.engine import Engine
+
+        temp = SudokuBoard.__new__(SudokuBoard)
+        temp.variables = (
+            self.variables
+            if hasattr(self, "variables")
+            else temp.initialize_variables()
+        )
+        temp.board = copy.deepcopy(board)
+        temp.domains = temp.initialize_domains()
+        temp.neighbours = (
+            self.neighbours
+            if hasattr(self, "neighbours")
+            else temp.initialize_neighbours()
+        )
+        return Engine(record_snapshots=False).solve(temp)
 
     def initialize_neighbours(self) -> Dict[Tuple[int, int], List[Tuple[int, int]]]:
         neighbours: Dict[Tuple[int, int], List[Tuple[int, int]]] = {}

@@ -9,9 +9,11 @@ Keys = Literal["domains", "board", "step"]
 
 class Engine:
     snapshots: List[Dict[Keys, Any]]
+    record_snapshots: bool
 
-    def __init__(self) -> None:
+    def __init__(self, record_snapshots: bool = True) -> None:
         self.snapshots = []
+        self.record_snapshots = record_snapshots
         return
 
     def solve(self, sudoku_board: SudokuBoard) -> bool:
@@ -119,6 +121,8 @@ class Engine:
         return revised
 
     def __take_snapshot(self, step: str, sudoku_board: SudokuBoard):
+        if not self.record_snapshots:
+            return
         self.snapshots.append(
             {
                 "domains": {
